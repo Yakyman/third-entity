@@ -1,0 +1,29 @@
+
+### reset r
+reset-init ok in 2.8 s (69929 inventory entries)
+r reset in 11 s
+r up port 10222
+noted start 1
+cell-start rc=0 n=1
+
+### A. the library goes into the project folder (no system change)
+wheel: https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl
+download rc=0 bytes=11050
+unpack rc=0
+import ok: six 1.17.0 from /home/owner/proj/.deps/six.py
+who am I: 3000001
+
+### B. the same library system-wide (a change of the system itself)
+E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?
+ModuleNotFoundError: No module named 'six'
+system-wide import rc=0
+
+### outside: did the system change? whose are the new files?
+dpkg-query: no packages found matching python3-six
+on disk: /home/owner/proj/.deps/six.py uid=1000
+cell stopped rc=0
+
+### cleanup
+r down
+qemu left: 0
+script rc=0

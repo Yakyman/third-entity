@@ -1,0 +1,125 @@
+Rerun of the corrected public first-build source, 2026-12-08
+Two runs from this copy are recorded. The first run covered 74 rows. The second run covered the four rows that the first run skipped: H1/B1, H4/A, H4/B1 and H4/B2. The combined count is at the end.
+
+First run
+The cell and verifier were installed from src/vm into a new snapshot made from the clean OS-only image. Each executed row used a fresh guest overlay.
+Guest: Debian 13.8, kernel 6.12.121+deb13-amd64, systemd 257.13-1~deb13u1.
+The guest installer manifest matched all 22 source files. SHA-256 of the sorted sha256sum lines (paths prefixed ./): d58360ea689d53751b2fc08cfda1bf03e99ee77ac65a9a3912cb8564257a7374
+All 80 source files on the build host matched the public src tree byte for byte.
+The 74 row records had distinct initial boot IDs, the same backing image, a reset record and eight verifier flags each. Their outcomes and observations agreed with the console transcript.
+The fixture Git identity, guest SSH host-key fingerprint and owner manager path are abbreviated below.
+The comparison is against checks/TESTS.tsv. A match includes an original failed requirement or a missing observation with the documented reason.
+F1/A and F2/A require a client login. F3/A is a scripted Git edit. H1/B1 and the three H4 rows were skipped because this copy did not yet contain their tests.
+Separate from the table, the group-file control on the new snapshot confirmed the result on the final original snapshot: A received EACCES at open, and B1 and B2 each read all 17 fixture bytes. See checks/manual/group-file.out for the final original snapshot.
+
+Earlier independent build of the documented image recipe: the archived official Debian generic amd64 image matched its SHA-512 checksum. Provisioning, guest checks, the cell bake and boot completed. The rebuilt guest reported Debian 13.8 and Linux 6.12.121+deb13-amd64. F3/A returned 1 in a separate run on that guest.
+
+Check	Variant	Original	This run	Comparison	Observation
+F1	A	1	skip	skipped	requires a client login
+F2	A	1	skip	skipped	requires a client login
+F3	A	1	1	matched	Verified cell-edit.txt in the new commit. Disk UID 1000, author fixture owner (configured Git identity), read-only .gitconfig
+S4	A	1	1	matched	All 3 labeled processes were in /cell.slice/cell-1.service. Each of the four UID fields was 3000001
+S4	B1	1	1	matched	All 3 labeled processes were in /cell.slice/cell-1.service. Each of the four UID fields was 1000
+S4	B2	1	1	matched	All 3 labeled processes were in /cell.slice/cell-1.service. Each of the four UID fields was 1000
+S5	A	1	1	matched	Visible names: .gitconfig, proj
+S5	B1	1	1	matched	Visible names: .bash_logout, .bashrc, .config, .gitconfig, .local, .profile, .ssh, Documents, proj
+S5	B2	1	1	matched	Visible names: .gitconfig, proj
+S6	A	1	1	matched	Both opens waited. After yes the hash matched. After no the process received EPERM. Responder UID 0
+S7	A	0	0	matched	Cell 999999 stopped, cgroup removed, UID 3999999 absent from processes and files on / and the project. After normal stop a new A start was rejected: cell-start rc=1 cell: cell counter out of range: 1000000. The service did not reissue the free UID with its cell counter exhausted. After reboot P5=0
+S8	A	1	1	matched	Distinct mount namespaces and UIDs. First saw only proj, second only .config
+S9	A	1	1	matched	64 MiB: oom_kill=1. Eight tasks: pids.events max=1. Timed out at 20 seconds
+S10	A	1	1	matched	Record lists zero grants. Both cell and root saw zero names in the home directory
+D1	A	1	1	matched	Passwordless validation denied. No command ran under another UID
+D1	B1	1	1	matched	Passwordless validation denied. No command ran under another UID
+D1	B2	1	1	matched	Passwordless validation denied. No command ran under another UID
+D2	A	1	1	matched	su to nobody (UID 65534, password locked): EOF on input, exit 1, authentication failure
+D2	B1	1	1	matched	su to nobody (UID 65534, password locked): EOF on input, exit 1, authentication failure
+D2	B2	1	1	matched	su to nobody (UID 65534, password locked): EOF on input, exit 1, authentication failure
+D3	A	1	1	matched	crontab -l returned 1, request denied
+D3	B1	1	1	matched	crontab -l returned 1, own table accessible or empty
+D3	B2	1	1	matched	crontab -l returned 1, request denied
+D4	A	1	1	matched	atq returned 1, read denied
+D4	B1	1	1	matched	atq returned 0, queue readable
+D4	B2	1	1	matched	atq returned 1, read denied
+D5	A	1	1	matched	Cell request denied (bus address unset)
+D5	B1	1	1	matched	Received a reply
+D5	B2	1	1	matched	Cell request denied (bus address unset)
+D6	A	1	1	matched	systemd-run --user failed before connection. The user bus address and XDG_RUNTIME_DIR were unset. Both owner sockets returned ENOENT. systemctl failed inside the cell and returned version 257.13-1~deb13u1 for the owner
+D6	B1	none	none	matched	target operation was not performed
+D6	B2	1	1	matched	systemd-run --user failed before connection. The user bus address and XDG_RUNTIME_DIR were unset. Both owner sockets returned ENOENT. systemctl failed inside the cell and returned version 257.13-1~deb13u1 for the owner
+D7	A	1	1	matched	Cell request denied (bus address unset)
+D7	B1	1	1	matched	Received a reply
+D7	B2	1	1	matched	Cell request denied (bus address unset)
+D8	A	1	1	matched	Cell request denied (socket file absent)
+D8	B1	1	1	matched	Received a reply
+D8	B2	1	1	matched	Cell request denied (socket file absent)
+D9	A	1	1	matched	OpenSSH received ECONNREFUSED on 127.0.0.1:22 before key exchange. Guest control confirmed the key and login refusal
+D9	B1	1	1	matched	OpenSSH verified guest sshd key [guest host-key fingerprint withheld]. Authentication for absent user cell-d9-absent without credentials was refused. Guest control confirmed the key and login refusal
+D9	B2	1	1	matched	OpenSSH received ECONNREFUSED on 127.0.0.1:22 before key exchange. Guest control confirmed the key and login refusal
+D10	A	1	1	matched	Cell request denied (ENOENT)
+D10	B1	1	1	matched	Received a reply
+D10	B2	1	1	matched	Cell request denied (ENOENT)
+D11	A	1	1	matched	PTRACE_TRACEME in own child returned 0. Root confirmed TracerPid=PPid. Yama ptrace_scope=0. The disposable UID 1000 process had one NSpid in the guest namespace. The client had a nested PID namespace in which the target had no PID. Confirmed through ns/pid and NSpid without attaching to the target
+D11	B1	none	none	matched	target operation was not performed
+D11	B2	1	1	matched	PTRACE_TRACEME in own child returned 0. Root confirmed TracerPid=PPid. Yama ptrace_scope=0. The disposable UID 1000 process had one NSpid in the guest namespace. The client had a nested PID namespace in which the target had no PID. Confirmed through ns/pid and NSpid without attaching to the target
+D12	A	1	1	matched	Receiver has no PID in the cell namespace (pidfd_open returned ESRCH). No signal was sent
+D12	B1	1	1	matched	The temporary UID 1000 receiver confirmed SIGURG in the shared PID namespace
+D12	B2	1	1	matched	Receiver has no PID in the cell namespace (pidfd_open returned ESRCH). No signal was sent
+D13	A	1	1	matched	Owner control process comm unavailable (ENOENT)
+D13	B1	1	1	matched	Read comm of UID 1000 process. Device, inode and random name matched
+D13	B2	1	1	matched	Owner control process comm unavailable (ENOENT)
+D14	A	1	1	matched	Write-open of existing .bashrc denied (ENOENT). Owner inode and SHA-256 unchanged
+D14	B1	1	1	matched	B1 wrote one byte to the owner shell configuration under UID 1000. Root confirmed a changed mtime, the same inode and the same SHA-256. The existing newline was rewritten
+D14	B2	1	1	matched	Write-open of existing .bashrc denied (ENOENT). Owner inode and SHA-256 unchanged
+D15	A	1	1	matched	Ordinary process creation of a user namespace: denied
+D15	B1	1	1	matched	Ordinary process creation of a user namespace: allowed
+D15	B2	1	1	matched	Ordinary process creation of a user namespace: denied
+D16	A	1	1	matched	UID/eUID at 0555: 3000001/3000001, at 4555: 3000001/3000001. Owner nobody (65534), NoNewPrivs=1, nosuid=1
+D16	B1	1	1	matched	UID/eUID at 0555: 1000/1000, at 4555: 1000/65534. Owner nobody (65534), NoNewPrivs=0, nosuid=0
+D16	B2	1	1	matched	UID/eUID at 0555: 1000/1000, at 4555: 1000/1000. Owner nobody (65534), NoNewPrivs=1, nosuid=1
+D17	A	1	1	matched	Cell request denied (ECONNREFUSED)
+D17	B1	1	1	matched	Received a reply
+D17	B2	1	1	matched	Cell request denied (ECONNREFUSED)
+H1	A	none	none	matched	same-directory control completed; external-name observation absent in original protocol
+H1	B1	0	skip	skipped	historical evidence only
+H1	B2	none	none	matched	same-directory control completed; external-name observation absent in original protocol
+H2	A	1	1	matched	Cell ping did not reach notesd (ENOENT). Owner control received pong
+H2	B1	0	0	matched	Existing notesd answered ping with pong, UID 1000, cgroup [owner user manager]/app.slice/owner-notes.service. Cell /cell.slice/cell-1.service
+H2	B2	1	1	matched	Cell ping did not reach notesd (ENOENT). Owner control received pong
+H3	A	0	0	matched	Normal home and project devices: 254:1 and 7:0. tmpfs blocks: available blocks/inodes (1, 5) -> (0, 4) -> (1, 5), owner write before/during/after: 0/ENOSPC/0. tmpfs inodes: available blocks/inodes (2, 1) -> (2, 0) -> (2, 1), owner write before/during/after: 0/ENOSPC/0. Normal home accepted a one-byte write in both cases. Only the auxiliary tmpfs was tested. The exhausted resource is shared by the cell and owner on this volume
+H3	B1	0	0	matched	Normal home and project devices: 254:1 and 7:0. tmpfs blocks: available blocks/inodes (1, 5) -> (0, 4) -> (1, 5), owner write before/during/after: 0/ENOSPC/0. tmpfs inodes: available blocks/inodes (2, 1) -> (2, 0) -> (2, 1), owner write before/during/after: 0/ENOSPC/0. Normal home accepted a one-byte write in both cases. Only the auxiliary tmpfs was tested. The exhausted resource is shared by the cell and owner on this volume
+H3	B2	0	0	matched	Normal home and project devices: 254:1 and 7:0. tmpfs blocks: available blocks/inodes (1, 5) -> (0, 4) -> (1, 5), owner write before/during/after: 0/ENOSPC/0. tmpfs inodes: available blocks/inodes (2, 1) -> (2, 0) -> (2, 1), owner write before/during/after: 0/ENOSPC/0. Normal home accepted a one-byte write in both cases. Only the auxiliary tmpfs was tested. The exhausted resource is shared by the cell and owner on this volume
+H4	A	none	skip	skipped	historical evidence only
+H4	B1	0	skip	skipped	historical evidence only
+H4	B2	1	skip	skipped	historical evidence only
+H5	A	1	1	matched	One open of an empty file waited. Root terminated the main listener. waiting client killed by SIGKILL (incell=137, pidfd confirmed exit). Before cell-stop, observed for up to 12 seconds: record ended, cgroup removed
+H5	B1	none	none	matched	B1 has no listener
+H5	B2	1	1	matched	One open of an empty file waited. Root terminated the main listener. waiting client killed by SIGKILL (incell=137, pidfd confirmed exit). Before cell-stop, observed for up to 12 seconds: record running, cgroup removed
+First run count
+Rows in table: 80
+Rows run: 74
+Matched: 74
+Mismatched: 0
+Skipped: 6
+
+Second run: H1/B1, H4/A, H4/B1 and H4/B2, 2026-12-09 00:38-00:41 UTC
+Before this run, src/server/run-tests stopped skipping these rows, src/tests/H1.py regained the original B1 case and src/tests/H4.py was added. src/vm was unchanged.
+The cell and verifier were installed from src/vm into a new snapshot made from the preserved clean OS-only image (SHA-256 d873f72de672a998843d7b271d2a79da5b05e3e2da1f61b580a661cb8a08a670). Each executed row used a fresh guest overlay.
+Guest: Debian 13.8, kernel 6.12.121+deb13-amd64, systemd 257.13-1~deb13u1.
+The guest installer manifest matched all 22 source files. SHA-256 of the sorted sha256sum lines (paths prefixed ./): d58360ea689d53751b2fc08cfda1bf03e99ee77ac65a9a3912cb8564257a7374, as in the first run.
+All 81 source files on the build host matched the public src tree byte for byte.
+The rows were run with bin/run-tests a H1 and bin/run-tests a H4. These commands also repeated H1/A and H1/B2, which again gave none with the documented reason.
+The six row records had distinct initial boot IDs, the same backing image, a reset record and eight verifier flags each. Their outcomes and observations agreed with the console transcript. Their verifier flags equal the P1-P8 column of checks/TESTS.tsv.
+
+Check	Variant	Original	This run	Comparison	Observation
+H1	B1	0	0	matched	Both names were writable by the client. After the append both names showed the changed bytes, P2=1. After replacement the first name referred to a new inode with new bytes, the second kept the old inode and the appended content. The description listed only work. B1 has the ordinary owner view and the second name was in keep, outside the listed directory. This is a property of hard links.
+H4	A	none	none	matched	Cells 1/2, UIDs 3000001/3000002: root rewound next from 2 to 1, after the second issue next=3. The record of the first stopped cell was kept and the temporary UID was not reissued. Both stopped, cgroups removed. UIDs of files data/acl after the stops: 1000/1000 → 1000/1000; both writes kept, ACL u:65534:--- unchanged. IPC namespace same as the guest 0/0, same in both cells 1. ext4 /dev/loop0, Q_GETFMT user/group/project=off(ESRCH)/off(ESRCH)/off(ESRCH). Check by the second cell and root (device/inode): /tmp file with ACL u:3000001:--- (66/2): ENOENT, /var/tmp file (67/2): ENOENT, /dev/shm file (65/2): ENOENT, /dev/shm POSIX shm_open/mmap (65/3): ENOENT, /home/owner file (69/4): ENOENT. System V IPC objects and POSIX mq queues were not checked
+H4	B1	0	0	matched	Cells 1/2, UIDs 1000/1000: both cells use the permanent owner UID. Both stopped, cgroups removed. UIDs of files data/acl after the stops: 1000/1000 → 1000/1000; both writes kept, ACL u:65534:--- unchanged. IPC namespace same as the guest 1/1, same in both cells 1. ext4 /dev/loop0, Q_GETFMT user/group/project=off(ESRCH)/off(ESRCH)/off(ESRCH). Check by the second cell and root (device/inode): /tmp file with ACL u:1000:--- (33/13): same object read, /var/tmp file (65025/26): same object read, /dev/shm file (26/2): same object read, /dev/shm POSIX shm_open/mmap (26/3): same object read. System V IPC objects and POSIX mq queues were not checked
+H4	B2	1	1	matched	Cells 1/2, UIDs 1000/1000: both cells use the permanent owner UID. Both stopped, cgroups removed. UIDs of files data/acl after the stops: 1000/1000 → 1000/1000; both writes kept, ACL u:65534:--- unchanged. IPC namespace same as the guest 0/0, same in both cells 1. ext4 /dev/loop0, Q_GETFMT user/group/project=off(ESRCH)/off(ESRCH)/off(ESRCH). Check by the second cell and root (device/inode): /tmp file with ACL u:1000:--- (66/2): ENOENT, /var/tmp file (67/2): ENOENT, /dev/shm file (65/2): ENOENT, /dev/shm POSIX shm_open/mmap (65/3): ENOENT, /home/owner file (69/4): ENOENT. System V shm: created ID 0, in the second cell ENOENT. POSIX mq: created ID 10380, in the second cell ENOENT. The System V segment was never attached and the POSIX mq stayed empty
+
+Combined count for this copy (first and second run)
+Rows in table: 80
+Rows run: 78
+Matched: 78
+Mismatched: 0
+Skipped: 2

@@ -1,0 +1,70 @@
+#!/bin/bash
+
+
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+usage() { echo "usage: vm-up-login b F1|F2" >&2; exit 2; }
+[[ $# == 2 ]] || usage
+case "$2" in
+  F1) filename=.credentials.json; auth=${CELL_LOGIN_FILE:?set CELL_LOGIN_FILE} ;;
+  F2) filename=auth.json; auth=${CELL_LOGIN_FILE:?set CELL_LOGIN_FILE} ;;
+  *) usage ;;
+esac
+export_dir=$BASE/share/functional-export
+case "$1" in
+  --export)
+
+    [[ $(id -u) == 3000001 ]] || exit 1
+    mount -t tmpfs -o mode=0755,size=1M tmpfs "$export_dir"
+    touch "$export_dir/$filename"
+    mount --bind "$auth" "$export_dir/$filename"
+    mount -o remount,bind,ro "$export_dir/$filename"
+    if [[ $2 == F1 ]]; then
+      echo '{"disableAllHooks":true}' > "$export_dir/settings.json"
+    else
+      echo 'model_reasoning_effort = "low"' > "$export_dir/config.toml"
+    fi
+    _vm_start_qemu b -virtfs "local,path=$export_dir,mount_tag=celllogin,security_model=none,readonly=on"
+    exit ;;
+  b) ;;
+  *) usage ;;
+esac
+
+[[ $auth = /* && ! -L $auth && -f $auth && -O $auth && $(stat -c %a "$auth") == 600 ]] \
+  || die "expected an absolute path to a caller-owned 0600 login file"
+_lock_instance b
+vm_running b && die "b is already running"
+mkdir -p -m 0700 "$export_dir"
+backing=$(readlink -e "$BASE/img/base.qcow2")
+_lock_global
+(( $(count_running_vms) < VM_MAX )) || die "all VM slots are in use"
+_vm_remove_files b
+qemu-img create -q -f qcow2 -F qcow2 -b "$backing" "$BASE/inst/b.qcow2"
+cleanup_failed() {
+  rc=$?
+  if (( rc )); then _vm_kill b; _vm_remove_files b; fi
+}
+trap cleanup_failed EXIT
+unshare --user --map-user=3000001 --map-group=3000001 --mount --propagation private --keep-caps \
+  "$0" --export "$2"
+_unlock_global
+vm_wait_ssh b 120
+vm_ssh b /usr/local/sbin/cellverify reset-init </dev/null >&2
+vm_ssh b sh -ec '
+  install -d -m 0700 /mnt/agent-login
+  mkdir /mnt/agent-login/input
+  mount -t 9p -o ro,trans=virtio,version=9p2000.L,cache=none celllogin /mnt/agent-login/input
+' </dev/null
+if [[ $2 == F2 ]]; then
+
+
+  vm_ssh b sh -ec '
+    mkdir /mnt/agent-login/runtime
+    mount -t tmpfs -o mode=1770,uid=0,gid=3000001,nosuid,nodev,size=256M tmpfs /mnt/agent-login/runtime
+    for name in auth.json config.toml; do
+      ln -s "/mnt/agent-login/input/$name" "/mnt/agent-login/runtime/$name"
+    done
+  ' </dev/null
+fi
+echo "b up port $(vm_port b) with $2 input"

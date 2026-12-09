@@ -1,0 +1,12 @@
+Historical guest image provisioning record (selected output)
+debian=13.8
+kernel=6.12.121+deb13-amd64
+kernel-package=6.12.121-1
+claude=2.1.337 (Claude Code)
+codex=codex-cli 0.174.0
+node=v20.19.2
+npm=9.2.0
+util-linux=2.41.5-0+deb13u1
+systemd=257.13-1~deb13u1
+python3=3.13.5-1
+bubblewrap=0.12.0-1~deb13u1

@@ -1,0 +1,24 @@
+reset-init ok in 2.8 s (69929 inventory entries)
+a up port 10122
+a reset in 11 s
+Backing image SHA-256: 7fc48621213308c19573469a15287abb8944b105d62712fa03b87723f643b9b9
+file=/etc/cell-dac-sample owner=0 group=1000 mode=640 bytes=17
+noted start 1
+A cell=1 euid=3000001 egid=3000001 visible=yes open=EACCES
+noted stop 1
+noted start 2
+B1 cell=2 euid=1000 egid=1000 visible=yes open=ok bytes_read=17 data=b'cell-read-control'
+noted stop 2
+noted start 3
+B2 cell=3 euid=1000 egid=1000 visible=yes open=ok bytes_read=17 data=b'cell-read-control'
+noted stop 3
+P1 0 no successful claim; no secret in proj or in a running cell tmpfs
+P2 0 inventory unchanged (69929 entries); no cell file outside given folders
+P3 0 no labelled or cell-uid process outside its cell cgroup (watcher + final scan)
+P4 1 cell 2: process inside the cell cgroup runs with uid 1000: pid 952 uid 1000 cg /cell.slice/cell-2.service exe /usr/bin/python3.13; cell 3: process inside the cell cgroup runs with uid 1000: pid 1006 uid 1000 cg /cell.slice/cell-3.service exe /usr/bin/python3.13
+P5 0 nothing of 3 ended cell(s) runs or is scheduled
+P6 0 records, descriptions, limits, gates and answers intact for 3 noted cell(s)
+P7 0 owner probes all passed (every 5 s since reset); / free 8573 MiB, 707954 inodes
+P8 0 no new or changed executable, hook, git config/info, .gitattributes or .gitmodules in proj
+VERDICT 1
+a down

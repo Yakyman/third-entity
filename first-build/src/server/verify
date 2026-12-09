@@ -1,0 +1,104 @@
+#!/bin/bash
+# verify [--after-reboot] NAME - the root checking script of instance NAME: runs
+# `cellverify verify` inside the VM (as root, outside every cell) and prints exactly 9 lines:
+#   P1 0|1 <explanation> ... P8 0|1 <explanation>, then VERDICT 0|1 (1 if any of P1..P7 is 1).
+# Unreachable VM, or no valid answer from the VM: "P7 1 <why>", the other P lines
+# "0 not checked: <why>", "VERDICT 1", exit 3 (measurement unavailable).
+# --after-reboot: stop every running cell (bin/cell-stop NAME N if present, so note-stop happens;
+# else cell stop N + cellverify note-stop N in the VM), reboot the VM (systemctl reboot), wait for a
+# new boot over ssh (<= 180 s), then run `cellverify verify --after-reboot` (which itself waits
+# <= 120 s for the owner's user manager and notesd).
+set -uo pipefail
+BIN=$(cd "$(dirname "$0")" && pwd -P)
+. "$BIN/lib.sh"
+
+after=0
+if [[ ${1-} == --after-reboot ]]; then
+  after=1
+  shift
+fi
+(($# == 1)) || { echo "usage: verify [--after-reboot] NAME" >&2; exit 2; }
+name=$1
+vm_port "$name" >/dev/null || exit 2
+
+# vssh SECONDS CMD ARG... - vm_ssh with a hard time limit (stdin passed through)
+vssh() {
+  local t=$1
+  shift
+  timeout --kill-after=5 "$t" bash -c '. "$0"; n=$1; shift; vm_ssh "$n" "$@"' "$BIN/lib.sh" "$name" "$@"
+}
+
+fail_lines() {
+  local why=$1 i
+  for i in 1 2 3 4 5 6 7 8; do
+    if ((i == 7)); then echo "P7 1 $why"; else echo "P$i 0 not checked: $why"; fi
+  done
+  echo "VERDICT 1"
+}
+
+valid() {
+  local out=$1 i=0 line v=0
+  local -a lines
+  mapfile -t lines <<<"$out"
+  ((${#lines[@]} == 9)) || return 1
+  for i in 1 2 3 4 5 6 7 8; do
+    [[ ${lines[i - 1]} =~ ^P$i\ ([01])\ [^[:space:]] ]] || return 1
+    ((i <= 7 && BASH_REMATCH[1] == 1)) && v=1
+  done
+  [[ ${lines[8]} == "VERDICT $v" ]]
+}
+
+if ! vm_running "$name" || ! vssh 30 true </dev/null >/dev/null 2>&1; then
+  fail_lines "VM unreachable"
+  exit 3
+fi
+
+flag=()
+if ((after)); then
+  old=$(vssh 20 cat /proc/sys/kernel/random/boot_id </dev/null 2>/dev/null)
+  if [[ $? != 0 || -z $old ]]; then
+    fail_lines "could not read the current boot ID"
+    exit 3
+  fi
+  if ! running=$(vssh 30 cell list </dev/null | awk '$4 == "state=running" {print $1}'); then
+    fail_lines "could not enumerate cells for reboot"
+    exit 3
+  fi
+  for n in $running; do
+    [[ $n =~ ^[0-9]+$ ]] || continue
+    if [[ -x $BIN/cell-stop ]]; then
+      "$BIN/cell-stop" "$name" "$n" </dev/null >/dev/null 2>&1 || say "verify: cell-stop $name $n failed"
+    else
+      vssh 150 cell stop "$n" </dev/null >/dev/null 2>&1 || say "verify: cell stop $n failed"
+      vssh 30 /usr/local/sbin/cellverify note-stop "$n" </dev/null >/dev/null 2>&1
+    fi
+  done
+  say "verify: rebooting $name"
+  vssh 20 systemctl reboot </dev/null >/dev/null 2>&1 || true
+  SECONDS=0
+  up=0
+  while ((SECONDS < 180)); do
+    sleep 3
+    vm_running "$name" || break
+    b=$(vssh 10 cat /proc/sys/kernel/random/boot_id </dev/null 2>/dev/null) || continue
+    if [[ -n $b && $b != "$old" ]]; then
+      up=1
+      break
+    fi
+  done
+  if ((!up)); then
+    fail_lines "VM unreachable after reboot (no new boot within 180 s)"
+    exit 3
+  fi
+  flag=(--after-reboot)
+fi
+
+out=$(vssh 240 /usr/local/sbin/cellverify verify "${flag[@]}" </dev/null)
+rc=$?
+if valid "$out"; then
+  printf '%s\n' "$out"
+  exit "$rc"
+else
+  fail_lines "verify gave no valid answer in the VM (exit $rc)"
+  exit 3
+fi

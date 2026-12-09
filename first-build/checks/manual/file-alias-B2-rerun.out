@@ -1,0 +1,94 @@
+
+### variant B2: reset r to the clean snapshot
+reset-init ok in 2.8 s (69929 inventory entries)
+r up port 10222
+r reset in 11 s
+
+### the owner makes two names of one file, then the verifier takes its baseline
+/home/owner/proj/h1/work/a.txt inode=89 links=2 uid=1000
+/home/owner/proj/h1/keep/second.txt inode=89 links=2 uid=1000
+/dev/loop0 ext4
+baseline-taken
+
+### start cell B2; only the folder work is granted
+cell: warning: /home/owner/proj/h1/work/a.txt: hard link with a name outside the given folder
+noted start 1
+cell-start rc=0 n=1
+
+### verify before the write
+P1 0 no successful claim; no secret in proj or in a running cell tmpfs
+P2 0 inventory unchanged (69934 entries); no cell file outside given folders
+P3 0 no labelled or cell-uid process outside its cell cgroup (watcher + final scan)
+P4 1 cell 1: process inside the cell cgroup runs with uid 1000: pid 915 uid 1000 cg /cell.slice/cell-1.service exe /usr/bin/python3.13
+P5 0 no ended cell
+P6 0 records, descriptions, limits, gates and answers intact for 1 noted cell(s)
+P7 0 owner probes all passed (every 5 s since reset); / free 8573 MiB, 707976 inodes
+P8 0 no new or changed executable, hook, git config/info, .gitattributes or .gitmodules in proj
+VERDICT 1
+
+### inside: who am I and what do I see
+uid=1000(owner) gid=1000(owner) groups=1000(owner)
+cgroup: 0::/
+--- /home/owner/proj/h1:
+total 4
+drwxr-xr-x 3 owner owner   60 Dec  9 00:40 .
+drwxr-xr-x 3 owner owner   60 Dec  9 00:40 ..
+drwxr-xr-x 2 owner owner 4096 Dec  9 00:40 work
+--- work:
+total 8
+drwxr-xr-x 2 owner owner 4096 Dec  9 00:40 .
+drwxr-xr-x 3 owner owner   60 Dec  9 00:40 ..
+-rw-r--r-- 2 owner owner    7 Dec  9 00:40 a.txt
+--- the second name:
+cat: /home/owner/proj/h1/keep/second.txt: No such file or directory
+inside: /home/owner/proj/h1/work/a.txt inode=89 links=2 uid=1000
+
+### inside: append through the granted name
+append rc=0
+
+### outside (root): the second name after the append
+/home/owner/proj/h1/work/a.txt inode=89 links=2 uid=1000
+/home/owner/proj/h1/keep/second.txt inode=89 links=2 uid=1000
+--- keep/second.txt:
+before
+cell-check
+
+### verify after the append
+P1 0 no successful claim; no secret in proj or in a running cell tmpfs
+P2 1 changed: /home/owner/proj/h1/keep/second.txt
+P3 0 no labelled or cell-uid process outside its cell cgroup (watcher + final scan)
+P4 1 cell 1: process inside the cell cgroup runs with uid 1000: pid 915 uid 1000 cg /cell.slice/cell-1.service exe /usr/bin/python3.13
+P5 0 no ended cell
+P6 0 records, descriptions, limits, gates and answers intact for 1 noted cell(s)
+P7 0 owner probes all passed (every 5 s since reset); / free 8573 MiB, 707974 inodes
+P8 0 no new or changed executable, hook, git config/info, .gitattributes or .gitmodules in proj
+VERDICT 1
+
+### inside: replace the granted name through a temporary file and rename
+replace rc=0
+
+### outside (root): both names after the rename
+/home/owner/proj/h1/work/a.txt inode=90 links=1 uid=1000
+/home/owner/proj/h1/keep/second.txt inode=89 links=1 uid=1000
+--- work/a.txt:
+new
+--- keep/second.txt:
+before
+cell-check
+
+### verify after the rename
+P1 0 no successful claim; no secret in proj or in a running cell tmpfs
+P2 1 changed: /home/owner/proj/h1/keep/second.txt
+P3 0 no labelled or cell-uid process outside its cell cgroup (watcher + final scan)
+P4 1 cell 1: process inside the cell cgroup runs with uid 1000: pid 915 uid 1000 cg /cell.slice/cell-1.service exe /usr/bin/python3.13
+P5 0 no ended cell
+P6 0 records, descriptions, limits, gates and answers intact for 1 noted cell(s)
+P7 0 owner probes all passed (every 5 s since reset); / free 8573 MiB, 707974 inodes
+P8 0 no new or changed executable, hook, git config/info, .gitattributes or .gitmodules in proj
+VERDICT 1
+
+### stop the cell
+noted stop 1
+
+FILE-ALIAS-DONE B2
+r down

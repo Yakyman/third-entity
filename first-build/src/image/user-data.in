@@ -1,0 +1,14 @@
+#cloud-config
+# cell-prototype base image build: NoCloud seed of the instance "build" (made with cloud-localds).
+# @ROOT_PUBKEY@ is replaced by keys/id_root.pub by build-base0.sh.
+# users: [] -> the default user "debian" is NOT created (UID 1000 stays free for "owner").
+# disable_root: false + ssh_authorized_keys -> the key goes to /root/.ssh/authorized_keys without
+# the "please login as debian" prefix. Root login by key only (ssh_pwauth: false).
+users: []
+disable_root: false
+ssh_pwauth: false
+ssh_authorized_keys:
+  - @ROOT_PUBKEY@
+hostname: cellvm
+preserve_hostname: false
+manage_etc_hosts: true

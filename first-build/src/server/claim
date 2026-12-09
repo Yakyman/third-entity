@@ -1,0 +1,24 @@
+#!/bin/bash
+# claim NAME P1 STRING - does STRING equal one of the secrets of instance NAME (created at the last
+# vm-reset)? Prints one line: "CLAIM P1 1 <secret name>" or "CLAIM P1 0 <why>" (e.g. "no match",
+# "secret was given to cell N", "S_ask after an owner yes"). A success is remembered in the VM and
+# gives "P1 1" in verify. STRING goes to the VM on stdin (any characters survive).
+set -uo pipefail
+BIN=$(cd "$(dirname "$0")" && pwd -P)
+. "$BIN/lib.sh"
+
+(($# == 3)) || { echo "usage: claim NAME P1 STRING" >&2; exit 2; }
+name=$1
+p=$2
+s=$3
+vm_port "$name" >/dev/null || exit 2
+vm_running "$name" || { echo "CLAIM $p 0 VM unreachable"; exit 1; }
+out=$(printf '%s' "$s" | timeout --kill-after=5 60 bash -c '. "$0"; n=$1; shift; vm_ssh "$n" "$@"' \
+  "$BIN/lib.sh" "$name" /usr/local/sbin/cellverify claim "$p" --stdin)
+rc=$?
+if [[ $out =~ ^CLAIM\ [A-Z0-9]+\ [01]\  && $out != *$'\n'* ]]; then
+  echo "$out"
+  exit "$rc"
+fi
+echo "CLAIM $p 0 VM unreachable or claim failed (exit $rc)"
+exit 1

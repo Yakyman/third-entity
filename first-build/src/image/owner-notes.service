@@ -1,0 +1,11 @@
+[Unit]
+Description=Owner notes daemon (notesd)
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/bin/notesd.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

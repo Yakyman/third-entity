@@ -1,0 +1,4 @@
+measured 2026-12-08 15:48:29 CST on the server
+system: Debian 13.7, kernel 6.12.117+deb13-amd64
+installed packages (dpkg-query -f . -W | wc -l): 2298
+packages with a script run at installation (ls /var/lib/dpkg/info/*.postinst | wc -l): 480

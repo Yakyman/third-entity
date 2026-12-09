@@ -31,12 +31,25 @@ In this repository: `first-paper/paper1-en.md` and `first-paper/agentic-operatin
 [Page](https://yakyman.com/agentic-os-2) · [PDF](https://yakyman.com/agentic-operating-system-v2.pdf).
 In this repository: `second-paper/paper2-en.md` and `second-paper/agentic-operating-system-v2.pdf`.
 
+**The Third Entity: A First Build of the Cell and What It Showed** (8 December 2026).
+[Page](https://yakyman.com/agentic-os-3) · [PDF](https://yakyman.com/agentic-operating-system-v3.pdf).
+In this repository: `third-paper/paper3-en.md` and `third-paper/agentic-operating-system-v3.pdf`.
+
 [All papers by Arthur Yakymenko](https://yakyman.com/papers)
+
+## First build
+
+The `first-build` directory contains the cell’s source code, the measurement table, and records of the automatic
+and manual checks. Its [README](first-build/README.md) explains how to build the Debian test machine and repeat
+the checks.
 
 ## What comes next
 
-A prototype will be built from the cell concept and added to this repository with the records of its checks.
-The next paper will report which of the promises recorded in advance it kept on each foundation.
+In the next paper we will define what the owner can write in Starlark and how the system will apply those rules.
+We will write the rule evaluator and the cell in Rust.
+
+After that work, the independent test set out in §§ 5–7 of the second paper will compare the cell on ordinary and
+declarative foundations using the same cases recorded in advance.
 
 ## License
 

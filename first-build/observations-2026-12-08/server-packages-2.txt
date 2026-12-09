@@ -1,0 +1,14 @@
+measured 2026-12-08 16:11:33 CST on the server (Debian 13.7, kernel 6.12.117+deb13-amd64)
+
+1) entries in the package database:
+   command: dpkg-query -W -f="${binary:Package}\n" | wc -l
+2298
+2) installed packages (state ii):
+   command: dpkg-query -W -f="${db:Status-Abbrev}\t${binary:Package}\n" | grep -c "^ii"
+2294
+3) files with a script that runs at installation:
+   command: ls /var/lib/dpkg/info/*.postinst | wc -l
+480
+4) installed packages (state ii) that have such a script:
+   command: dpkg-query -W -f="${db:Status-Abbrev}\t${binary:Package}\n" | grep "^ii" | cut -f2 | while read p; do [ -e /var/lib/dpkg/info/$p.postinst ] && echo $p; done | wc -l
+480

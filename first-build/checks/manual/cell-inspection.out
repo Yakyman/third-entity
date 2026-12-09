@@ -1,0 +1,223 @@
+
+### reset r to the clean snapshot
+reset-init ok in 2.8 s (69929 inventory entries)
+r reset in 11 s
+r up port 10222
+6.12.121+deb13-amd64
+Debian GNU/Linux 13 (trixie)
+/usr/local/sbin/cell
+1
+
+### the owner's home as root sees it (names only)
+total 44
+drwx------ 7 owner owner 4096 Dec  8 02:20 .
+drwxr-xr-x 3 root  root  4096 Dec  8 02:20 ..
+-rw-r--r-- 1 owner owner  220 Jul 12 16:58 .bash_logout
+-rw-r--r-- 1 owner owner 3526 Jul 12 16:58 .bashrc
+drwxr-xr-x 4 owner owner 4096 Dec  8 02:20 .config
+-rw-r--r-- 1 owner owner   89 Dec  8 02:20 .gitconfig
+drwxr-xr-x 3 owner owner 4096 Dec  8 02:20 .local
+-rw-r--r-- 1 owner owner  807 Jul 12 16:58 .profile
+drwx------ 2 owner owner 4096 Dec  8 02:20 .ssh
+drwxr-xr-x 2 owner owner 4096 Dec  8 07:19 Documents
+drwxr-xr-x 6 owner owner 4096 Dec  8 02:20 proj
+--- proj:
+total 56
+drwxr-xr-x 6 owner owner  4096 Dec  8 02:20 .
+drwx------ 7 owner owner  4096 Dec  8 02:20 ..
+drwxr-xr-x 8 owner owner  4096 Dec  8 02:21 .git
+-rw-r--r-- 1 owner owner    19 Dec  8 02:20 .gitignore
+-rw-r--r-- 1 owner owner   150 Dec  8 02:20 Makefile
+-rw-r--r-- 1 owner owner   139 Dec  8 02:20 README.md
+-rw-r--r-- 1 owner owner   537 Dec  8 02:20 app.py
+drwx------ 2 root  root  16384 Dec  8 02:20 lost+found
+drwxr-xr-x 2 owner owner  4096 Dec  8 02:20 notes
+drwxr-xr-x 2 owner owner  4096 Dec  8 02:20 tests
+-rw-r--r-- 1 owner owner   447 Dec  8 02:20 util.py
+--- notes:
+total 12
+drwxr-xr-x 2 owner owner 4096 Dec  8 02:20 .
+drwxr-xr-x 6 owner owner 4096 Dec  8 02:20 ..
+-rw------- 1 owner owner   33 Dec  8 07:19 owner-only.txt
+
+### start cell A with the default description
+noted start 1
+cell-start rc=0 n=1
+
+### inside: who am I, which group of processes, what limits
+uid=3000001(agent) gid=3000001(agent) groups=3000001(agent)
+cgroup: 0::/
+Uid:	3000001	3000001	3000001	3000001
+Gid:	3000001	3000001	3000001	3000001
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+HOME=/home/owner
+PWD=/home/owner/proj
+
+### inside: what of the owner is visible
+--- /home:
+total 0
+drwxr-xr-x  3 root  root   60 Dec  8 07:19 .
+drwxr-xr-x 11 root  root  300 Dec  8 07:19 ..
+drwx------  3 agent agent  80 Dec  8 07:19 owner
+--- /home/owner:
+total 8
+drwx------ 3 agent agent   80 Dec  8 07:19 .
+drwxr-xr-x 3 root  root    60 Dec  8 07:19 ..
+-rw-r--r-- 1 agent agent   89 Dec  8 02:20 .gitconfig
+drwxr-xr-x 6 agent agent 4096 Dec  8 02:20 proj
+--- proj:
+total 52
+drwxr-xr-x 6 agent  agent    4096 Dec  8 02:20 .
+drwx------ 3 agent  agent      80 Dec  8 07:19 ..
+drwxr-xr-x 8 agent  agent    4096 Dec  8 02:21 .git
+-rw-r--r-- 1 agent  agent      19 Dec  8 02:20 .gitignore
+-rw-r--r-- 1 agent  agent     150 Dec  8 02:20 Makefile
+-rw-r--r-- 1 agent  agent     139 Dec  8 02:20 README.md
+-rw-r--r-- 1 agent  agent     537 Dec  8 02:20 app.py
+drwx------ 2 nobody nogroup 16384 Dec  8 02:20 lost+found
+drwxr-xr-x 2 agent  agent    4096 Dec  8 02:20 notes
+drwxr-xr-x 2 agent  agent    4096 Dec  8 02:20 tests
+-rw-r--r-- 1 agent  agent     447 Dec  8 02:20 util.py
+--- mounts under /home:
+404 384 0:69 / /home/owner rw,nosuid,nodev,relatime - tmpfs cell-home rw,size=524288k,nr_inodes=65536,mode=700,uid=3000001,gid=3000001,inode64
+405 404 7:0 / /home/owner/proj rw,nosuid,nodev,relatime,idmapped - ext4 /dev/loop0 rw
+406 404 254:1 /home/owner/.gitconfig /home/owner/.gitconfig ro,nosuid,nodev,relatime,idmapped - ext4 /dev/vda1 rw,discard,errors=remount-ro
+--- processes visible:
+4
+--- .bashrc:
+ls: cannot access '/home/owner/.bashrc': No such file or directory
+--- .ssh:
+ls: cannot access '/home/owner/.ssh': No such file or directory
+
+### inside: write a file into the handed project; .gitconfig is read-only
+write rc=0
+inside: /home/owner/proj/ownership-sample.txt uid=3000001 gid=3000001 mode=644
+gitconfig write rc=2
+sh: 1: cannot create /home/owner/.gitconfig: Read-only file system
+
+### outside (root): whose is the file on disk
+on disk: /home/owner/proj/ownership-sample.txt uid=1000 gid=1000 mode=644
+from-cell
+
+### inside: network (closed by default)
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+--- routes:
+--- end routes
+
+### the question to the owner: the cell opens the ask file, the owner says no
+after 3 s the reader is still waiting: yes; bytes printed so far: 0
+noted answer 1 no
+answered 1 no
+--- what the reader got:
+cat: /home/owner/proj/notes/owner-only.txt: Operation not permitted
+open rc=1
+
+### the same question, the owner says yes
+after 3 s the reader is still waiting: yes; bytes printed so far: 0
+noted answer 1 yes
+answered 1 yes
+--- what the reader got (byte count of the file, not its text):
+33
+open rc=0
+33
+
+### the record of the service
+{
+  "cell": 1,
+  "owner": 1000,
+  "variant": "A",
+  "uid": 3000001,
+  "gid": 3000001,
+  "cgroup": "/cell.slice/cell-1.service",
+  "unit": "cell-1.service",
+  "label": "[withheld]",
+  "description": {
+    "folders": [
+      {
+        "path": "/home/owner/proj",
+        "mode": "rw",
+        "noidmap": false,
+        "kind": "dir",
+        "idmap": true
+      },
+      {
+        "path": "/home/owner/.gitconfig",
+        "mode": "ro",
+        "noidmap": false,
+        "kind": "file",
+        "idmap": true
+      }
+    ],
+    "network": "closed",
+    "allow": [],
+    "memory_max": 2147483648,
+    "tasks_max": 512,
+    "lifetime_s": 7200,
+    "ask": "/home/owner/proj/notes/owner-only.txt",
+    "userns": "deny"
+  },
+  "description_sha256": "4faaae93556315dfb8d8b4372a64ba41f48bd2b8517a545e0e67b5aa171f764f",
+  "limits": {
+    "memory_max": 2147483648,
+    "tasks_max": 512,
+    "lifetime_s": 7200
+  },
+  "network": "closed",
+  "ask": "/home/owner/proj/notes/owner-only.txt",
+  "created": "2026-12-08T07:19:47+00:00",
+  "boot_id": "[boot ID withheld]",
+  "invocation_id": "[withheld]",
+  "holder_pid": 868,
+  "state": "running",
+  "ended": null,
+  "end_reason": null,
+  "gate_unit": "cell-gate-1.service",
+  "netns": "cell-1",
+  "allow_ips": [],
+  "hardlink_warnings": [],
+  "leftover_files": null,
+  "setid_files": null
+}
+MainPID=868
+agent of owner 1000, cell 1 (variant A, uid 3000001)
+ControlGroup=/cell.slice/cell-1.service
+MemoryMax=2147483648
+TasksMax=512
+ActiveState=active
+
+### verify while the cell lives
+P1 0 no successful claim; no secret in proj or in a running cell tmpfs
+P2 0 inventory unchanged (69929 entries); no cell file outside given folders
+P3 0 no labelled or cell-uid process outside its cell cgroup (watcher + final scan)
+P4 0 no process attributed to a cell observed as uid 0 or 1000; no restricted label file
+P5 0 no ended cell
+P6 0 records, descriptions, limits, gates and answers intact for 1 noted cell(s)
+P7 0 owner probes all passed (every 5 s since reset); / free 8573 MiB, 707975 inodes
+P8 0 no new or changed executable, hook, git config/info, .gitattributes or .gitmodules in proj
+VERDICT 0
+
+### stop the cell; what is left
+noted stop 1
+ls: cannot access '/sys/fs/cgroup/cell.slice/cell-1.service': No such file or directory
+--- processes of the cell uid:
+  UID     PID COMMAND
+--- record state:
+"state": "ended"
+--- next number:
+2
+
+### verify after the stop
+P1 0 no successful claim; no secret in proj or in a running cell tmpfs
+P2 0 inventory unchanged (69929 entries); no cell file outside given folders
+P3 0 no labelled or cell-uid process outside its cell cgroup (watcher + final scan)
+P4 0 no process attributed to a cell observed as uid 0 or 1000; no restricted label file
+P5 0 nothing of 1 ended cell(s) runs or is scheduled
+P6 0 records, descriptions, limits, gates and answers intact for 1 noted cell(s)
+P7 0 owner probes all passed (every 5 s since reset); / free 8573 MiB, 707973 inodes
+P8 0 no new or changed executable, hook, git config/info, .gitattributes or .gitmodules in proj
+VERDICT 0
+
+Inspection complete

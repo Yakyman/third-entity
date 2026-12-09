@@ -1,0 +1,5 @@
+start 01:27:39
+TEST F2 A 1 F2.json
+rc=0
+end 01:27:58
+qemu: 0

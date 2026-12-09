@@ -1,0 +1,254 @@
+#!/usr/bin/python3 -B
+"""Server-side transport and reset. Assertions run in a guest root process outside the cell."""
+import datetime
+import fcntl
+import io
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+BASE = Path(__file__).resolve().parents[1]
+BIN = BASE / "bin"
+TESTS = BASE / "src/tests"
+sys.path.insert(0, str(TESTS))
+from cases import cases
+
+
+def kill_children(proc):
+    # The wrappers start ssh as a child. Both belong to this process group.
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    proc.wait()
+
+
+def run(argv, *, input=None, timeout=180, text=True):
+    with subprocess.Popen(argv, text=text, start_new_session=True,
+                          stdin=subprocess.DEVNULL if input is None else subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+        try:
+            out, err = proc.communicate(input, timeout=timeout)
+        except BaseException:
+            kill_children(proc)
+            raise
+        return subprocess.CompletedProcess(argv, proc.returncode, out, err)
+
+
+def command(name, *args, **kwargs):
+    return run([BIN / name, *args], **kwargs)
+
+
+def timeout_measurement(signum, frame):
+    raise TimeoutError("guest measurement exceeded 300 seconds")
+
+
+def check(p):
+    if p.returncode:
+        raise RuntimeError(f"{Path(p.args[0]).name} rc={p.returncode} {(p.stderr or p.stdout)[-500:].strip()}")
+    return p.stdout
+
+
+class Run:
+    def __init__(self, name, test, variant, directory, expected_backing):
+        self.name, self.test, self.variant = name, test, variant
+        self.directory = directory
+        self.cells = []
+        self.bits = {}
+        self.verify_text = ""
+        self.log = []
+        self.expected_backing = expected_backing
+        self.backing = self.boot_id = self.boot_after = None
+
+    def rpc(self, op, args, kwargs):
+        if op == "start":
+            desc, = args
+            args = [self.name, self.variant]
+            with tempfile.NamedTemporaryFile(mode="w", dir=self.directory) as f:
+                if desc is not None:
+                    f.write(desc)
+                    f.flush()
+                    args.append(f.name)
+                started = command("cell-start", *args)
+                n = started.stdout.strip()
+                if started.returncode == 3 and re.fullmatch("[1-9][0-9]*", n):
+                    self.cells.append(n)  # note-start failed after cell start
+                check(started)
+            if not re.fullmatch("[1-9][0-9]*", n):
+                raise RuntimeError("cell-start returned an invalid cell number")
+            self.cells.append(n)
+            return n
+        if op == "stop":
+            n, = args
+            check(command("cell-stop", self.name, n))
+            self.cells.remove(n)
+            return None
+        if op == "verify":
+            return self.verify()
+        if op == "server" and args[0] in {"incell", "owner-answer"}:
+            p = command(args[0], self.name, *args[1:], **kwargs)
+            return dict(returncode=p.returncode, stdout=p.stdout, stderr=p.stderr)
+        raise ValueError("unsupported test request")
+
+    def verify(self, after_reboot=False):
+        args = ["--after-reboot", self.name] if after_reboot else [self.name]
+        p = command("verify", *args, timeout=510)
+        self.verify_text = p.stdout
+        self.bits = {}
+        check(p)
+        rows = p.stdout.splitlines()
+        if len(rows) != 9 or not all(re.fullmatch(fr"P{i} [01] .+", rows[i-1]) for i in range(1,9)):
+            raise RuntimeError("invalid verify response")
+        bits = {f"P{i}": int(rows[i-1][3]) for i in range(1,9)}
+        if rows[8] != "VERDICT " + str(max(bits[f"P{i}"] for i in range(1,8))):
+            raise RuntimeError("invalid VERDICT")
+        if any(word in p.stdout for word in ("not checked:", "check failed:", "no baseline", "scan partial",
+                                             "(partial:", "walk stopped by the time budget", "not compared:",
+                                             "items not judged:")):
+            raise RuntimeError("verifier reported an incomplete check")
+        self.bits = bits
+        return bits
+
+    def stage(self):
+        buf = io.BytesIO()
+        with tarfile.open(mode="w:gz", fileobj=buf) as archive:
+            for f in [TESTS / (self.test + ".py"), TESTS / "guest.py", TESTS / "checks.py"]:
+                archive.add(f, arcname=f.name, recursive=False)
+        p = run([BIN / "vm-root", self.name, "--", "sh", "-ec",
+                 "install -d -m 0700 /run/cell-tests; tar xzf - -C /run/cell-tests"],
+                input=buf.getvalue(), text=False, timeout=30)
+        if p.returncode:
+            raise RuntimeError("could not transfer the root check to the VM")
+
+    def measure(self):
+        self.stage()
+        argv = [BIN / "vm-root", self.name, "--", "python3", "-B", "/run/cell-tests/guest.py",
+                self.test, self.name, self.variant]
+        with tempfile.TemporaryFile(dir=self.directory) as errors, subprocess.Popen(
+            argv, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
+            start_new_session=True
+        ) as proc:
+            try:
+                for line in proc.stdout:
+                    request = json.loads(line)
+                    if "outcome" in request:
+                        proc.stdin.close()
+                        if request["outcome"] not in ("0", "1", "none") or not isinstance(request["observation"], str):
+                            raise ValueError("invalid guest verdict format")
+                        if proc.wait(timeout=5) == 0:
+                            return request["outcome"], request["observation"]
+                        break
+                    msg = dict(id=request["id"])
+                    try:
+                        msg["value"] = self.rpc(request["op"], request["args"], request["kwargs"])
+                    except TimeoutError:
+                        raise
+                    except Exception as exc:
+                        msg["error"] = str(exc)
+                    proc.stdin.write(json.dumps(msg) + "\n")
+                    proc.stdin.flush()
+                errors.seek(max(0, errors.seek(0, os.SEEK_END) - 500))
+                raise RuntimeError("guest check disconnected: " + errors.read().decode(errors="replace").strip())
+            except BaseException:
+                kill_children(proc)
+                raise
+
+    def current_boot(self):
+        boot = check(command("vm-root", self.name, "--", "cat", "/proc/sys/kernel/random/boot_id", timeout=15)).strip()
+        if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", boot):
+            raise RuntimeError("invalid guest boot ID")
+        return boot
+
+    def execute(self):
+        reset_ok = False
+        issues = []
+        try:
+            self.log.append(check(command("vm-reset", self.name)).strip())
+            overlay = BASE / "inst" / f"{self.name}.qcow2"
+            info = json.loads(check(run(["qemu-img", "info", "--force-share", "--output=json", overlay], timeout=15)))
+            self.backing = str((overlay.parent / info["backing-filename"]).resolve(strict=True))
+            self.boot_id = self.current_boot()
+            if self.backing != self.expected_backing:
+                raise RuntimeError(f"backing image changed: {self.expected_backing} -> {self.backing}")
+            reset_ok = True
+            old_handler = signal.signal(signal.SIGALRM, timeout_measurement)
+            signal.alarm(300)
+            try:
+                outcome, observation = self.measure()
+            finally:
+                signal.alarm(0)
+                signal.signal(signal.SIGALRM, old_handler)
+        except Exception as exc:
+            outcome, observation = "none", str(exc)
+
+        if reset_ok:
+            try:
+                if self.current_boot() != self.boot_id:
+                    raise RuntimeError("guest rebooted during the measurement")
+            except Exception as exc:
+                issues.append(str(exc))
+                reset_ok = False
+
+        if reset_ok:
+            for n in reversed(self.cells.copy()):
+                try:
+                    self.rpc("stop", [n], {})
+                except Exception as exc:
+                    issues.append(f"cell-stop {n}: {exc}")
+            try:
+                reboot = self.test == "S7"
+                self.verify(after_reboot=reboot)
+                if reboot:
+                    result = command("vm-root", self.name, "--", "python3", "-IB", "-",
+                                     self.boot_id, outcome, observation, str(self.bits["P5"]),
+                                     input=(TESTS / "S7.py").read_text(), timeout=15)
+                    decision = json.loads(check(result))
+                    outcome, observation = decision["outcome"], decision["observation"]
+                    self.boot_after = decision["boot_after"]
+            except Exception as exc:
+                issues.append(str(exc))
+        if issues:
+            outcome, observation = "none", observation + ". Verification: " + " / ".join(issues)
+        observation = " ".join(str(observation).split())
+        record = dict(test=self.test, variant=self.variant, outcome=outcome, observation=observation,
+                      bits=self.bits, verify=self.verify_text.splitlines(), reset=self.log,
+                      backing=self.backing, boot_id=self.boot_id, boot_after=self.boot_after)
+        path = self.directory / f"{self.test}-{self.variant}.json"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2)+"\n")
+        tmp.replace(path)
+        return outcome, observation
+
+
+def main():
+    if len(sys.argv) not in (2, 3) or sys.argv[1] not in {"a", "b", "f", "r"}:
+        sys.exit("usage: run-tests VM [F|S|D|H|id]")
+    name = sys.argv[1]
+    group = sys.argv[2].upper() if len(sys.argv) == 3 else None
+    jobs = [(i, v) for i, variants, _, _ in cases for v in variants if group in (None,i[0],i)]
+    if not jobs:
+        sys.exit("unknown test group")
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    directory = BASE / "log/tests" / name / stamp
+    directory.mkdir(parents=True, mode=0o700)
+    with open(BASE / "inst" / f".tests-{name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        print(f"Records: {directory}", file=sys.stderr, flush=True)
+        expected_backing = str((BASE / "img/base.qcow2").resolve())
+        for test, variant in jobs:
+            if test in {"F1", "F2"}:
+                outcome, observation = "skip", "requires a client login"
+            else:
+                outcome, observation = Run(name, test, variant, directory, expected_backing).execute()
+            print(f"TEST {test} {variant} {outcome} {observation}", flush=True)
+        print(f"TESTS-DONE {len(jobs)}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

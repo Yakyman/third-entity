@@ -1,0 +1,33 @@
+#!/usr/bin/python3 -IB
+"""cell - root launcher of agent cells (see /usr/local/lib/cell/cellcore.py)."""
+import sys
+
+
+def _hide_exec_args():
+    """`cell exec N -- CMD...`: this root process stays outside the cell; reduce its own command line
+    to `cell exec N --` so nothing the caller put into CMD (e.g. the cell's label) is shown by a
+    process outside the cell. Root rewrites its own argv area through /proc/self/mem."""
+    try:
+        with open("/proc/self/stat", "rb") as f:
+            data = f.read()
+        fields = data[data.rindex(b")") + 2:].split()
+        arg_start, arg_end = int(fields[45]), int(fields[46])   # fields 48 and 49 of proc(5)
+        with open("/proc/self/mem", "r+b", buffering=0) as m:
+            m.seek(arg_start)
+            buf = m.read(arg_end - arg_start)
+            parts = buf.split(b"\0")
+            if b"--" not in parts:
+                return
+            keep = b"\0".join(parts[:parts.index(b"--") + 1]) + b"\0"
+            m.seek(arg_start)
+            m.write(keep + b"\0" * (len(buf) - len(keep)))
+    except (OSError, ValueError, IndexError):
+        pass
+
+
+if len(sys.argv) > 1 and sys.argv[1] == "exec":
+    _hide_exec_args()
+sys.path.insert(0, "/usr/local/lib/cell")
+import cellcore  # noqa: E402
+
+sys.exit(cellcore.main(sys.argv[1:]))

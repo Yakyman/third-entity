@@ -1,0 +1,98 @@
+#!/bin/bash
+# bake - build a new clean snapshot img/base-vN.qcow2 (N = highest existing N + 1) from
+# img/base0.qcow2 + the server folder src/vm/ (its install.sh), then repoint the symlink
+# img/base.qcow2 -> base-vN.qcow2 atomically unless --candidate is given.
+# Never overwrites an existing snapshot file, so
+# overlays of running instances (which reference the resolved older file) keep working.
+# The bake instance counts as one of the 3 VMs and uses port 10422 (never together with "build").
+# Prints "baked base-vN" on stdout; progress and the install.sh output go to stderr and to
+# log/bake-vN.log. N never repeats (also counts log/bake-vN.log of deleted snapshots).
+# BAKE_SRC=DIR overrides the source folder (default src/vm; used only to test bake itself).
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+publish=1
+if (($#)); then
+  [[ $# == 1 && $1 == --candidate ]] || { echo "usage: bake [--candidate]" >&2; exit 2; }
+  publish=0
+fi
+B0=$BASE/img/base0.qcow2
+[[ -f $B0 ]] || die "$B0 does not exist"
+SRCVM=${BAKE_SRC:-$BASE/src/vm}
+[[ -f $SRCVM/install.sh && -r $SRCVM/install.sh ]] || die "missing installer: $SRCVM/install.sh"
+
+_lock_instance bake
+vm_running build && die "instance build is running (same port as bake); try again later"
+
+# leftovers of an interrupted bake
+_vm_kill bake
+_vm_remove_files bake
+
+n=0
+for f in "$BASE"/img/base-v*.qcow2 "$BASE"/log/bake-v*.log; do
+  [[ -e $f ]] || continue
+  k=${f##*/base-v}
+  k=${k##*/bake-v}
+  k=${k%.qcow2}
+  k=${k%.log}
+  [[ $k =~ ^[0-9]+$ ]] || continue
+  ((10#$k > n)) && n=$((10#$k))
+done
+N=$((n + 1))
+OUT=$BASE/img/base-v$N.qcow2
+LOG=$BASE/log/bake-v$N.log
+[[ ! -e $OUT && ! -e $OUT.tmp ]] || die "$OUT (or .tmp) already exists"
+
+ok=0
+cleanup() {
+  if ((ok == 0)); then
+    say "bake failed: stopping the bake instance and removing its overlay (serial log kept in $BASE/log/)"
+    cp -f "$BASE/inst/bake.serial.log" "$BASE/log/bake-v$N.serial.log" 2>/dev/null || true
+    _vm_kill bake || true
+    _vm_remove_files bake
+    rm -f "$OUT.tmp"
+  fi
+}
+trap cleanup EXIT
+
+_lock_global
+cnt=$(count_running_vms)
+if ((cnt >= VM_MAX)); then
+  _unlock_global
+  die "refusing to bake: $cnt VMs of $BASE already running (max $VM_MAX)"
+fi
+qemu-img create -q -f qcow2 -F qcow2 -b "$B0" "$BASE/inst/bake.qcow2"
+VM_DRIVE_EXTRA=",discard=unmap" _vm_start_qemu bake || { _unlock_global; die "qemu failed to start bake"; }
+_unlock_global
+say "bake: building base-v$N from base0 (port $(vm_port bake))"
+vm_wait_ssh bake 120 || die "bake instance did not come up"
+
+echo "bake base-v$N $(date -u +%FT%TZ) from base0 + $SRCVM" >"$LOG"
+tar -C "$SRCVM" -cf - . \
+  | vm_ssh bake bash -c 'rm -rf /root/src-vm && mkdir -m 0700 /root/src-vm && tar -C /root/src-vm --no-same-owner -xf -'
+say "bake: running $SRCVM/install.sh (log: $LOG)"
+vm_ssh bake bash -c 'cd /root/src-vm && bash ./install.sh' </dev/null 2>&1 | tee -a "$LOG" >&2 \
+  || die "install.sh or logging failed (log: $LOG)"
+
+say "bake: cleaning and powering off"
+vm_ssh bake bash -c 'rm -rf /root/src-vm /root/.bash_history /root/.npm /root/.cache
+  apt-get clean
+  journalctl --rotate >/dev/null 2>&1; journalctl --vacuum-time=1s >/dev/null 2>&1
+  fstrim -a >/dev/null 2>&1 || true
+  sync' </dev/null || die "cleanup in the bake instance failed"
+vm_ssh bake systemctl poweroff </dev/null >/dev/null 2>&1 || true
+_vm_wait_exit bake 120 || die "bake instance did not power off within 120 s"
+
+say "bake: writing $OUT"
+qemu-img convert -O qcow2 "$BASE/inst/bake.qcow2" "$OUT.tmp"
+chmod 0444 "$OUT.tmp"
+ln "$OUT.tmp" "$OUT"   # fails if $OUT exists: never overwrite a snapshot
+rm -f "$OUT.tmp"
+if ((publish)); then
+  ln -sfn "base-v$N.qcow2" "$BASE/img/.base.qcow2.new"
+  mv -T "$BASE/img/.base.qcow2.new" "$BASE/img/base.qcow2"
+fi
+cp -f "$BASE/inst/bake.serial.log" "$BASE/log/bake-v$N.serial.log" 2>/dev/null || true
+_vm_remove_files bake
+ok=1
+echo "baked base-v$N"

@@ -1,0 +1,16 @@
+#!/bin/bash
+# vm-reset NAME - return instance NAME (f a r b) to the clean snapshot and leave it running:
+# stop it (if running), delete its overlay, create a fresh overlay on img/base.qcow2, boot it,
+# then run "/usr/local/sbin/cellverify reset-init" in it if that file exists (new secrets and
+# baselines). Prints exactly one line on stdout: "NAME reset in S s" (S = whole seconds).
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+(($# == 1)) || { echo "usage: vm-reset NAME   (NAME: f a r b)" >&2; exit 2; }
+name=$1
+_require_test_name "$name"
+SECONDS=0
+_lock_instance "$name"
+vm_down_impl "$name"
+vm_up_impl "$name" >&2
+echo "$name reset in $SECONDS s"

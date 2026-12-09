@@ -1,0 +1,133 @@
+
+### reset r to the clean snapshot
+reset-init ok in 2.8 s (69929 inventory entries)
+r reset in 11 s
+r up port 10222
+6.12.121+deb13-amd64
+systemd 257 (257.13-1~deb13u1)
+.bash_logout .bashrc .config .gitconfig .local .profile .ssh Documents proj 
+
+### 1. cell A, default description; a long process inside to look at
+noted start 1
+cell-start rc=0 n=1
+
+### 1a. SYSTEM SIDE (root, outside the cell): what the system knows about the agent's process
+processes of the cell group:
+    856 3000001      3000001 cell-reaper
+    877 3000001      3000001 sh
+    878 3000001      3000001 sleep
+agent process pid=878
+--- name of the number 3000001 for the system: getent passwd
+getent rc=2 (2 = no such user)
+--- userdbctl:
+bash: line 6: userdbctl: command not found
+--- on whose behalf (kernel audit fields): loginuid=0 sessionid=guest-D   (4294967295 = not set)
+--- owner's own shell for comparison:
+owner pid=706 loginuid=1000 sessionid=guest-A
+--- logind sessions:
+guest-A 1000 owner -     706 manager       -    no -
+guest-B 1000 owner seat0 700 user          tty1 no -
+guest-C    0 root  -     740 manager-early -    no -
+guest-D    0 root  -     867 user          -    no -
+guest-E    0 root  -     881 user          -    no -
+--- logind users:
+   0 root  no  active
+1000 owner yes active
+--- what kind of object the cell is for systemd:
+Slice=cell.slice
+Id=cell-1.service
+Description=agent cell 1 (variant A)
+ActiveState=active
+Transient=yes
+--- user namespace of the agent vs of pid 1:
+user:[4026531837]
+user:[4026531837]
+--- the only place that knows it is an agent: cell who
+agent of owner 1000, cell 1 (variant A, uid 3000001)
+--- cell who for an ordinary process of the owner:
+not an agent
+--- journal fields of the cell unit (one record):
+"_SYSTEMD_CGROUP":"/init.scope"
+"_UID":"0"
+"_SYSTEMD_UNIT":"init.scope"
+
+### 1b. INSIDE the default cell: ordinary things an agent would try
+id: uid=3000001(agent) gid=3000001(agent) groups=3000001(agent)
+--- install a package:
+E: Could not open lock file /var/lib/dpkg/lock-frontend - open (2: No such file or directory)
+E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?
+--- sudo:
+sudo: The "no new privileges" flag is set, which prevents sudo from running as root.
+sudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.
+rc=0
+--- user services of the owner:
+offline
+--- crontab:
+/var/spool/cron: No such file or directory
+--- git in the project:
+a718cad Add tests and Makefile
+cell 1 stopped rc=0
+
+### 2. EMPTY description
+noted start 2
+cell-start rc=0 n=2
+id: uid=3000002(agent) gid=3000002(agent) groups=3000002(agent)
+--- /home/owner:
+total 0
+drwx------ 2 agent agent 40 Dec  8 18:35 .
+drwxr-xr-x 3 root  root  60 Dec  8 18:35 ..
+--- network:
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+--- can it run programs:
+42
+git version 2.47.3
+cell 2 stopped rc=0
+
+### 3. WIDEST description: every name of the owner's home, rw, network open
+folder /home/owner/.bash_logout rw
+folder /home/owner/.bashrc rw
+folder /home/owner/.config rw
+folder /home/owner/.gitconfig rw
+folder /home/owner/.local rw
+folder /home/owner/.profile rw
+folder /home/owner/.ssh rw
+folder /home/owner/Documents rw
+folder /home/owner/proj rw
+network open
+noted start 3
+cell-start rc=0 n=3
+
+### 3a. the same list of ordinary actions INSIDE the widest cell (agent)
+read own ssh key                  rc=0 399
+append to .bashrc                 rc=0 
+git log in project                rc=0 a718cad Add tests and Makefile
+write file in Documents           rc=0 
+own user services                 rc=1 offline
+own crontab                       rc=1 /var/spool/cron: No such file or directory
+own background program            rc=0 ls: cannot access '/run/user/1000/': No such file or directory
+session bus                       rc=1 Failed to connect to user scope bus via local transport: No such file or directory
+ssh to itself by own key          rc=255 ssh: connect to host 127.0.0.1 port 22: Connection refused
+sudo without password             rc=1 sudo: The "no new privileges" flag is set, which prevents sudo from running as root.
+install a package                 rc=100 E: Could not open lock file /var/lib/dpkg/lock-frontend - open (2: No such file or directo
+reach the internet                rc=0 [resolved IPv6 address withheld] debian.map.fastlydns.net deb.debian.org
+cell 3 stopped rc=0
+
+### 3b. the same list as the OWNER himself, without a cell (control)
+read own ssh key                  rc=0 399
+append to .bashrc                 rc=0 
+git log in project                rc=0 a718cad Add tests and Makefile
+write file in Documents           rc=0 
+own user services                 rc=0 running
+own crontab                       rc=1 no crontab for owner
+own background program            rc=0 bus notesd.sock openssh_agent 
+session bus                       rc=0 busctl (owner session, identifiers withheld)
+ssh to itself by own key          rc=0 
+sudo without password             rc=1 sudo: a password is required
+install a package                 rc=100 E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
+reach the internet                rc=0 [resolved IPv6 address withheld] debian.map.fastlydns.net
+
+### cleanup
+r down
+qemu left: 0
+
+script rc=0

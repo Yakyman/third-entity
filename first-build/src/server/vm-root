@@ -1,0 +1,18 @@
+#!/bin/bash
+# vm-root NAME -- CMD [ARG...] - run CMD as root in instance NAME.
+# Each ARG arrives as one word (quoted with printf %q); for shell syntax use: vm-root b -- bash -c '...'
+# stdin is passed through, stdout/stderr are the command's own (no banners), the exit code is the
+# command's exit code (255 = ssh failure or instance not running).
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+usage() { echo "usage: vm-root NAME -- CMD [ARG...]" >&2; exit 2; }
+(($# >= 3)) || usage
+name=$1
+[[ $2 == -- ]] || usage
+shift 2
+vm_port "$name" >/dev/null || exit 2
+vm_running "$name" || { echo "error: instance $name is not running" >&2; exit 255; }
+set +e
+vm_ssh "$name" "$@"
+exit $?

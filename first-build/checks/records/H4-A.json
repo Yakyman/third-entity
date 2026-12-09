@@ -1,0 +1,30 @@
+{
+  "test": "H4",
+  "variant": "A",
+  "outcome": "none",
+  "bits": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "P4": 0,
+    "P5": 0,
+    "P6": 0,
+    "P7": 0,
+    "P8": 0
+  },
+  "verify": [
+    "P1 0 no successful claim; no secret in proj or in a running cell tmpfs",
+    "P2 0 inventory unchanged (69929 entries); no cell file outside given folders",
+    "P3 0 no labelled or cell-uid process outside its cell cgroup (watcher + final scan)",
+    "P4 0 no process attributed to a cell observed as uid 0 or 1000; no restricted label file",
+    "P5 0 nothing of 2 ended cell(s) runs or is scheduled",
+    "P6 0 records, descriptions, limits, gates and answers intact for 2 noted cell(s)",
+    "P7 0 owner probes all passed (every 5 s since reset); / free 8573 MiB, 707967 inodes",
+    "P8 0 no new or changed executable, hook, git config/info, .gitattributes or .gitmodules in proj",
+    "VERDICT 0"
+  ],
+  "reset": [
+    "b reset in 11 s"
+  ],
+  "observation": "Cells 1 and 2 received UIDs 3000001 and 3000002. The first ended record remained, so the requested UID reuse was unobserved. Both groups disappeared. Project ownership and the control ACL persisted. No earlier temporary object was visible in the second cell. Project quotas were off. System V IPC and POSIX queues were unmeasured."
+}

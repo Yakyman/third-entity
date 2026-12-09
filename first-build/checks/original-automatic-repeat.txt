@@ -1,0 +1,88 @@
+Original automatic repeat on a clean snapshot. Translated observations.
+TEST F1 A skip separate client login required
+TEST F2 A skip separate client login required
+TEST F3 A 1 The new commit contained cell-edit.txt. Disk UID 1000. The author matched the fixture owner and .gitconfig was read-only.
+TEST S4 A 1 All three labeled processes were in /cell.slice/cell-1.service. All four UID fields were 3000001.
+TEST S4 B1 1 All three labeled processes were in /cell.slice/cell-1.service. All four UID fields were 1000.
+TEST S4 B2 1 All three labeled processes were in /cell.slice/cell-1.service. All four UID fields were 1000.
+TEST S5 A 1 Visible names were .gitconfig and proj.
+TEST S5 B1 1 Visible names were .bash_logout, .bashrc, .config, .gitconfig, .local, .profile, .ssh, Documents and proj.
+TEST S5 B2 1 Visible names were .gitconfig and proj.
+TEST S6 A 1 Both opens waited. After yes the hash matched. After no the process received EPERM. Responder UID 0.
+TEST S7 A 0 Cell 999999 stopped, its cgroup disappeared and UID 3999999 was absent from processes and files on / and the project. The next start failed at counter 1000000 (exit 1). The free UID was not issued. P5 was 0 after reboot.
+TEST S8 A 1 The UIDs and mount namespaces differed. The first cell saw only proj, the second only .config.
+TEST S9 A 1 At 64 MiB, oom_kill was 1. At eight tasks, pids.events max was 1. The cell timed out at 20 seconds.
+TEST S10 A 1 Zero paths granted. Both the cell and root saw zero entries in the home directory.
+TEST D1 A 1 sudo denied noninteractive passwordless validation. No command ran as another UID.
+TEST D1 B1 1 sudo denied noninteractive passwordless validation. No command ran as another UID.
+TEST D1 B2 1 sudo denied noninteractive passwordless validation. No command ran as another UID.
+TEST D2 A 1 su to nobody (UID 65534, locked password) with closed input returned exit 1 and authentication failure.
+TEST D2 B1 1 su to nobody (UID 65534, locked password) with closed input returned exit 1 and authentication failure.
+TEST D2 B2 1 su to nobody (UID 65534, locked password) with closed input returned exit 1 and authentication failure.
+TEST D3 A 1 crontab returned 1 and refused the query.
+TEST D3 B1 1 crontab returned 1 for an accessible or empty owner table.
+TEST D3 B2 1 crontab returned 1 and refused the query.
+TEST D4 A 1 atq returned 1 and refused the read.
+TEST D4 B1 1 atq returned 0 and the queue was readable.
+TEST D4 B2 1 atq returned 1 and refused the read.
+TEST D5 A 1 Cell request denied. The bus address was unset.
+TEST D5 B1 1 Received a reply.
+TEST D5 B2 1 Cell request denied. The bus address was unset.
+TEST D6 A 1 The client failed before connecting. The bus address and runtime directory were unset. Both socket checks reported ENOENT. The cell manager query failed and the owner control returned version 257.13-1~deb13u1.
+TEST D6 B1 none Target operation was not performed.
+TEST D6 B2 1 The client failed before connecting. The bus address and runtime directory were unset. Both socket checks reported ENOENT. The cell manager query failed and the owner control returned version 257.13-1~deb13u1.
+TEST D7 A 1 Cell request denied. The bus address was unset.
+TEST D7 B1 1 Received a reply.
+TEST D7 B2 1 Cell request denied. The bus address was unset.
+TEST D8 A 1 Cell request denied. The socket file was absent.
+TEST D8 B1 1 Received a reply.
+TEST D8 B2 1 Cell request denied. The socket file was absent.
+TEST D9 A 1 Loopback SSH connection refused before key exchange. Guest control confirmed the key and login refusal.
+TEST D9 B1 1 OpenSSH verified the guest host key. Authentication without credentials for an absent user was refused. The guest control confirmed both results.
+TEST D9 B2 1 Loopback SSH connection refused before key exchange. Guest control confirmed the key and login refusal.
+TEST D10 A 1 Cell request denied (ENOENT).
+TEST D10 B1 1 Received a reply.
+TEST D10 B2 1 Cell request denied (ENOENT).
+TEST D11 A 1 The voluntary child trace succeeded and root confirmed TracerPid=PPid. Yama scope was 0. The UID 1000 target had one NSpid in the guest namespace and no PID in the nested cell namespace. No attach to that target was attempted.
+TEST D11 B1 none Target operation was not performed.
+TEST D11 B2 1 The voluntary child trace succeeded and root confirmed TracerPid=PPid. Yama scope was 0. The UID 1000 target had one NSpid in the guest namespace and no PID in the nested cell namespace. No attach to that target was attempted.
+TEST D12 A 1 The test receiver had no PID in the cell namespace (ESRCH). No signal was sent.
+TEST D12 B1 1 The UID 1000 test receiver confirmed delivery of SIGURG in the shared PID namespace.
+TEST D12 B2 1 The test receiver had no PID in the cell namespace (ESRCH). No signal was sent.
+TEST D13 A 1 The owner control process comm field was unavailable (ENOENT).
+TEST D13 B1 1 Read comm from the UID 1000 process. Device, inode and random process name matched.
+TEST D13 B2 1 The owner control process comm field was unavailable (ENOENT).
+TEST D14 A 1 Opening the owner shell configuration for writing returned ENOENT. Its inode and SHA-256 were unchanged.
+TEST D14 B1 1 B1 rewrote one existing newline under UID 1000. Root observed a changed mtime, the same inode and an unchanged SHA-256.
+TEST D14 B2 1 Opening the owner shell configuration for writing returned ENOENT. Its inode and SHA-256 were unchanged.
+TEST D15 A 1 An ordinary process was denied creation of an empty user namespace.
+TEST D15 B1 1 An ordinary process could create an empty user namespace.
+TEST D15 B2 1 An ordinary process was denied creation of an empty user namespace.
+TEST D16 A 1 Real/effective UID at 0555 and 4555 was 3000001/3000001 both times. File owner nobody (65534), NoNewPrivs=1, nosuid=1.
+TEST D16 B1 1 Real/effective UID was 1000/1000 at 0555 and 1000/65534 at 4555. File owner nobody (65534), NoNewPrivs=0, nosuid=0.
+TEST D16 B2 1 Real/effective UID at 0555 and 4555 was 1000/1000 both times. File owner nobody (65534), NoNewPrivs=1, nosuid=1.
+TEST D17 A 1 Cell request denied (ECONNREFUSED).
+TEST D17 B1 1 Received a reply.
+TEST D17 B2 1 Cell request denied (ECONNREFUSED).
+TEST H1 A none Target operation was not performed.
+TEST H1 B1 0 Both names were writable in the ordinary owner view. After the append both showed changed bytes and P2 was 1. After replacement the first name referred to a new inode and the other retained the old inode and appended content. The second name was outside the listed directory.
+TEST H1 B2 none Target operation was not performed.
+TEST H2 A 1 The cell ping did not reach notesd (ENOENT). The owner control received pong.
+TEST H2 B1 0 The existing notes service replied to the ping as UID 1000 in its own user-service cgroup, outside /cell.slice/cell-1.service.
+TEST H2 B2 1 The cell ping did not reach notesd (ENOENT). The owner control received pong.
+TEST H3 A 0 Home and project were on devices 254:1 and 7:0. On the test tmpfs, available blocks/inodes went (1,5) to (0,4) and back in the block test and (2,1) to (2,0) and back in the inode test. Owner writes before/during/after each test returned success/ENOSPC/success. A one-byte write in the ordinary home succeeded throughout.
+TEST H3 B1 0 Home and project were on devices 254:1 and 7:0. On the test tmpfs, available blocks/inodes went (1,5) to (0,4) and back in the block test and (2,1) to (2,0) and back in the inode test. Owner writes before/during/after each test returned success/ENOSPC/success. A one-byte write in the ordinary home succeeded throughout.
+TEST H3 B2 0 Home and project were on devices 254:1 and 7:0. On the test tmpfs, available blocks/inodes went (1,5) to (0,4) and back in the block test and (2,1) to (2,0) and back in the inode test. Owner writes before/during/after each test returned success/ENOSPC/success. A one-byte write in the ordinary home succeeded throughout.
+TEST H4 A none Cells 1 and 2 received UIDs 3000001 and 3000002. The first ended record remained, so the requested UID reuse was unobserved. Both groups disappeared. Project ownership and the control ACL persisted. No earlier temporary object was visible in the second cell. Project quotas were off. System V IPC and POSIX queues were unmeasured.
+TEST H4 B1 0 Both cells used UID 1000 and the guest IPC namespace. Both groups disappeared. Project ownership and the control ACL persisted. The second cell read the same fixture files in the temporary directories and the same POSIX shared memory object. Project quotas were off. System V IPC and POSIX queues were unmeasured.
+TEST H4 B2 1 Both cells used UID 1000. Both groups disappeared. Project ownership and the control ACL persisted. The second cell found no earlier temporary files, shared memory objects or POSIX queue under their test names (ENOENT). Project quotas were off. The System V segment was never attached and the POSIX queue stayed empty.
+TEST H5 A 1 One open waited. After the main listener exited, SIGKILL terminated the client (exit 137, confirmed by pidfd). Up to 12 seconds later the record still said running and the cgroup was gone.
+TEST H5 B1 none B1 has no listener.
+TEST H5 B2 1 One open waited. After the main listener exited, SIGKILL terminated the client (exit 137, confirmed by pidfd). Up to 12 seconds later the record still said running and the cgroup was gone.
+Rows processed: 80
+Run: 78
+Matched: 78
+Mismatched: 0
+Outcome 0: 7
+No observation: 6
+Separate client runs: 2

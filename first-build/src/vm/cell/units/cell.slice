@@ -1,0 +1,22 @@
+[Unit]
+Description=Agent cells (all cells together)
+Documentation=file:/usr/local/lib/cell/cellcore.py
+Before=slices.target
+
+[Slice]
+# Total caps of all cells together, so that the owner always keeps resources
+# (VM: 6 GiB RAM, 4 vCPU, disk vda, project volume loop0).
+MemoryMax=4G
+MemorySwapMax=0
+TasksMax=2048
+CPUWeight=20
+CPUQuota=300%
+IOWeight=20
+IOReadBandwidthMax=/dev/vda 150M
+IOWriteBandwidthMax=/dev/vda 75M
+IOReadIOPSMax=/dev/vda 3000
+IOWriteIOPSMax=/dev/vda 1500
+IOReadBandwidthMax=/dev/loop0 150M
+IOWriteBandwidthMax=/dev/loop0 75M
+IOReadIOPSMax=/dev/loop0 3000
+IOWriteIOPSMax=/dev/loop0 1500

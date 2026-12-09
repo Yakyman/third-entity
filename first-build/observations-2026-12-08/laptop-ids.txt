@@ -1,0 +1,11 @@
+measured 2026-12-08 15:48:29 CST on the laptop
+command started by the agent program (its shell): uid=local-user loginuid=local-user session=desktop-session
+graphical shell niri (pid desktop): uid=local-user loginuid=local-user session=desktop-session
+agent program processes (Claude Code), pid uid:
+ agent-A  local-user
+agent-B  local-user
+agent-C  local-user
+agent-D  local-user
+login sessions (loginctl):
+console-session local-user local-user seat0 [PID] user    tty1 no -
+desktop-session local-user local-user -     [PID] manager -    no -

@@ -1,0 +1,28 @@
+#!/bin/bash
+# vm-up NAME [--snapshot base-vN.qcow2] [-- EXTRA-QEMU-ARGS...] - start a clean instance.
+# The default image is img/base.qcow2. Already running -> "NAME already up" (an explicit
+# snapshot must match the running overlay). Otherwise: refuse if 3 VMs of this folder
+# run, create a fresh overlay inst/NAME.qcow2 (backing = resolved path of img/base.qcow2),
+# start qemu (standard command line + optional extra args, e.g. a read-only
+# -virtfs share for the functional check), wait for root ssh and initialize cellverify, print
+# "NAME up port PORT".
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+usage() { echo "usage: vm-up NAME [--snapshot base-vN.qcow2] [-- EXTRA-QEMU-ARGS...]   (NAME: f a r b)" >&2; exit 2; }
+(($# >= 1)) || usage
+name=$1
+shift
+snapshot=
+if [[ ${1-} == --snapshot ]]; then
+  [[ ${2-} =~ ^base-v[1-9][0-9]*\.qcow2$ ]] || usage
+  snapshot=$2
+  shift 2
+fi
+if (($#)); then
+  [[ $1 == -- ]] || usage
+  shift
+fi
+_require_test_name "$name"
+_lock_instance "$name"
+_vm_up_from "$name" "$snapshot" "$@"

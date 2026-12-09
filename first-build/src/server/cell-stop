@@ -1,0 +1,16 @@
+#!/bin/bash
+# cell-stop NAME N - end cell N of instance NAME (returns when its cgroup is empty and removed and
+# the cleanup is done); then `cellverify note-stop N` if cellverify is installed.
+set -uo pipefail
+. "$(dirname "$0")/lib.sh"
+usage() { echo "usage: cell-stop NAME N" >&2; exit 2; }
+(($# == 2)) || usage
+name=$1 n=$2
+[[ $n =~ ^[1-9][0-9]{0,5}$ ]] || usage
+vm_port "$name" >/dev/null || exit 2
+remote='/usr/local/sbin/cell stop "$1"; rc=$?
+if [ -x /usr/local/sbin/cellverify ]; then
+  /usr/local/sbin/cellverify note-stop "$1" >&2 || { echo "cell-stop: cellverify note-stop $1 failed" >&2; [ $rc -ne 0 ] || rc=3; }
+fi
+exit $rc'
+vm_ssh "$name" sh -c "$remote" sh "$n" </dev/null

@@ -1,0 +1,13 @@
+#!/bin/bash
+# vm-down NAME - stop the qemu of instance NAME (SIGTERM, then SIGKILL; waits until it is gone)
+# and delete inst/NAME.qcow2, inst/NAME.pid, inst/NAME.qmp, inst/NAME.serial.log.
+# Prints "NAME down" (also when it was not running).
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+
+(($# == 1)) || { echo "usage: vm-down NAME   (NAME: f a r b build bake)" >&2; exit 2; }
+name=$1
+vm_port "$name" >/dev/null || exit 2
+_lock_instance "$name"
+vm_down_impl "$name"
+echo "$name down"

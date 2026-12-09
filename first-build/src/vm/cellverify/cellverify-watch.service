@@ -1,0 +1,16 @@
+[Unit]
+Description=cellverify process watcher (root checking script of the agent cell)
+After=local-fs.target
+ConditionPathExists=/usr/local/lib/cellverify/cellverify.py
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/cellverify/cellverify.py watch-daemon
+Restart=always
+RestartSec=1
+Slice=system.slice
+OOMScoreAdjust=-1000
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

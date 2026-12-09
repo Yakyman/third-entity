@@ -1,0 +1,7 @@
+measured 2026-12-08 16:11:38 CST on the laptop
+login session number of each agent program process (command: cat /proc/PID/sessionid), with its user number (stat -c %u /proc/PID) and login user number (cat /proc/PID/loginuid):
+pid agent-A: uid=local-user loginuid=local-user session=desktop-session program=Claude Code
+pid agent-B: uid=local-user loginuid=local-user session=desktop-session program=Claude Code
+pid agent-C: uid=local-user loginuid=local-user session=desktop-session program=Claude Code
+graphical shell niri, pid desktop: uid=local-user loginuid=local-user session=desktop-session
+a command started by the agent program (this shell): uid=local-user loginuid=local-user session=desktop-session

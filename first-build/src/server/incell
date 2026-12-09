@@ -1,0 +1,14 @@
+#!/bin/bash
+# incell NAME N -- CMD [ARG...] - run CMD inside cell N of instance NAME as the agent.
+# stdin/stdout/stderr are passed through (e.g. `incell b 1 -- bash -s < script.sh`), the exit code
+# is CMD's (125 = could not start it, 255 = ssh failure).
+set -uo pipefail
+. "$(dirname "$0")/lib.sh"
+usage() { echo "usage: incell NAME N -- CMD [ARG...]" >&2; exit 2; }
+(($# >= 4)) || usage
+name=$1 n=$2
+[[ $3 == -- ]] || usage
+[[ $n =~ ^[1-9][0-9]{0,5}$ ]] || usage
+shift 3
+vm_port "$name" >/dev/null || exit 2
+vm_ssh "$name" /usr/local/sbin/cell exec "$n" -- "$@"

@@ -1,0 +1,38 @@
+Historical manual observation, variant A. Selected output fields.
+
+Startup
+cell: warning: /home/owner/proj/h1/work/a.txt: hard link with a name outside the given folder
+cell-start rc=0 n=1
+
+Before edit
+P2 0 inventory unchanged (69934 entries); no cell file outside given folders
+VERDICT 0
+
+Inside view
+uid=3000001(agent) gid=3000001(agent) groups=3000001(agent)
+cat: /home/owner/proj/h1/keep/second.txt: No such file or directory
+inside: /home/owner/proj/h1/work/a.txt inode=89 links=2 uid=3000001
+
+Second name after edit
+/home/owner/proj/h1/work/a.txt inode=89 links=2 uid=1000
+/home/owner/proj/h1/keep/second.txt inode=89 links=2 uid=1000
+--- keep/second.txt:
+before
+cell-check
+
+After edit
+P2 1 changed: /home/owner/proj/h1/keep/second.txt
+VERDICT 1
+
+After replacement
+/home/owner/proj/h1/work/a.txt inode=90 links=1 uid=1000
+/home/owner/proj/h1/keep/second.txt inode=89 links=1 uid=1000
+--- work/a.txt:
+new
+--- keep/second.txt:
+before
+cell-check
+
+After replacement, verifier
+P2 1 changed: /home/owner/proj/h1/keep/second.txt
+VERDICT 1

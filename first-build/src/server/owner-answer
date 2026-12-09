@@ -1,0 +1,17 @@
+#!/bin/bash
+# owner-answer NAME N yes|no - the owner's answer to the pending question of cell N.
+# `cellverify note-answer N yes|no` runs BEFORE the answer is passed to `cell answer` (if installed).
+# Prints `answered N yes|no` or `no pending question`.
+set -uo pipefail
+. "$(dirname "$0")/lib.sh"
+usage() { echo "usage: owner-answer NAME N yes|no" >&2; exit 2; }
+(($# == 3)) || usage
+name=$1 n=$2 ans=$3
+[[ $n =~ ^[1-9][0-9]{0,5}$ ]] || usage
+case $ans in yes|no) ;; *) usage ;; esac
+vm_port "$name" >/dev/null || exit 2
+remote='if [ -x /usr/local/sbin/cellverify ]; then
+  /usr/local/sbin/cellverify note-answer "$1" "$2" >&2 || { echo "owner-answer: cellverify note-answer failed" >&2; exit 3; }
+fi
+exec /usr/local/sbin/cell answer "$1" "$2"'
+vm_ssh "$name" sh -c "$remote" sh "$n" "$ans" </dev/null

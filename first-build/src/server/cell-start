@@ -1,0 +1,26 @@
+#!/bin/bash
+# cell-start NAME A|B1|B2 [DESCFILE] - start a cell in instance NAME; prints ONLY the cell number N.
+# DESCFILE is a path on the server; it is piped to `cell start V -`. Without it the default
+# description is used. Afterwards `cellverify note-start N` runs if cellverify is installed.
+# Exit: 0 ok, 2 usage or refused description, 3 started but note-start failed, other = failure.
+set -uo pipefail
+. "$(dirname "$0")/lib.sh"
+usage() { echo "usage: cell-start NAME A|B1|B2 [DESCFILE]" >&2; exit 2; }
+(($# == 2 || $# == 3)) || usage
+name=$1 v=$2
+case $v in A|B1|B2) ;; *) usage ;; esac
+vm_port "$name" >/dev/null || exit 2
+remote='n=$(/usr/local/sbin/cell start "$@") || exit $?
+case $n in ""|*[!0-9]*) echo "cell-start: unexpected output from cell start: $n" >&2; exit 1 ;; esac
+if [ -x /usr/local/sbin/cellverify ]; then
+  if ! /usr/local/sbin/cellverify note-start "$n" >&2; then
+    echo "$n"; echo "cell-start: cellverify note-start $n failed" >&2; exit 3
+  fi
+fi
+echo "$n"'
+if (($# == 3)); then
+  [[ -r $3 && ! -d $3 ]] || { echo "cell-start: cannot read description file: $3" >&2; exit 2; }
+  vm_ssh "$name" sh -c "$remote" sh "$v" - <"$3"
+else
+  vm_ssh "$name" sh -c "$remote" sh "$v" </dev/null
+fi

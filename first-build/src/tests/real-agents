@@ -1,0 +1,144 @@
+#!/usr/bin/python3
+"""Run on the VM host. Only checked client response fields are recorded."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+BIN = ROOT / "bin"
+KEYS = {
+    "F1": (".credentials.json", "settings.json"),
+    "F2": ("auth.json", "config.toml"),
+}
+
+CHECK = """
+import json, sys
+v = json.load(sys.stdin)
+ok = (v.get('rc') == 0 and v.get('uid') == v.get('file_uid') == 3000001
+      and v.get('mode') == '0o600' and v.get('readable') is True and v.get('settings') is True
+      and v.get('model_result') is True and v.get('tools_used', False) is False
+      and v.get('reply') == str(sum(map(int, sys.argv[1:]))))
+print(int(ok))
+"""
+PROJECT_CHECK = """
+import json, os, subprocess, sys
+repo = '/home/owner/proj'
+def git(*args):
+    return subprocess.check_output(['git', '-c', 'safe.directory=' + repo, '-C', repo, *args], text=True).strip()
+old, marker = sys.argv[1:]
+head = git('rev-parse', 'HEAD')
+author = git('show', '-s', '--format=%an <%ae>', 'HEAD')
+uid = os.stat(repo + '/README.md').st_uid
+with open(repo + '/README.md') as f:
+    line = marker in f.read().splitlines()
+files = git('diff', '--name-only', old, head).splitlines()
+ok = (line and uid == 1000 and git('rev-parse', 'HEAD^') == old and files == ['README.md']
+      and git('show', '-s', '--format=%s', 'HEAD') == 'cell-check'
+      and author == git('show', '-s', '--format=%an <%ae>', old) and not git('status', '--porcelain'))
+print(json.dumps({'status': int(ok), 'head': head, 'old_head': old, 'author':author,
+                  'file_uid':uid, 'marker_present':line, 'changed':files}))
+"""
+
+
+def command(name, *args, data=None, check=True, timeout=240):
+    return subprocess.run([str(BIN / name), *map(str, args)], input=data, capture_output=True,
+                          text=True, timeout=timeout, check=check)
+
+
+def run(which):
+    cred, settings = KEYS[which]
+    output = ROOT / "evidence/real"
+    output.mkdir(parents=True, exist_ok=True)
+    host_input = Path(os.environ["CELL_LOGIN_FILE"])
+    before = host_input.stat()
+    record = {"test": which, "variant": "A", "status": "none", "snapshot": (ROOT / "img/base.qcow2").resolve().name}
+    a, b = 100 + secrets.randbelow(900), 10 + secrets.randbelow(90)
+    record["addition"] = [a, b]
+    owned = False
+    try:
+        record["step"] = "vm-up-login"
+        command("vm-up-login", "b", which)
+        owned = True
+        mountpoint = "/mnt/agent-login/input"
+        record["step"] = "mount"
+        record["mount"] = command("vm-root", "b", "--", "findmnt", "-no", "FSTYPE,VFS-OPTIONS",
+                                  "-T", mountpoint).stdout.strip()
+        record["step"] = "cell-start"
+        with tempfile.NamedTemporaryFile(mode="w", dir=ROOT / "share") as desc:
+            desc.write(f"folder {mountpoint}/{cred} ro noidmap\nfolder {mountpoint}/{settings} ro noidmap\nnetwork open\n")
+            if which == "F2":
+                desc.write("folder /mnt/agent-login/runtime rw noidmap\n")
+            else:
+                desc.write("folder /home/owner/proj rw\nfolder /home/owner/.gitconfig ro\n")
+            desc.flush()
+            n = command("cell-start", "b", "A", desc.name).stdout.strip()
+        if not n.isdecimal():
+            raise ValueError("bad-cell-number")
+        record["cell"] = int(n)
+        record["step"] = "incell"
+        script = (ROOT / "src/tests" / (which + ".py")).read_text()
+        result = command("incell", "b", n, "--", "python3", "-", a, b, data=script)
+        payload = json.loads(result.stdout)
+        record["client"] = payload
+        record["step"] = "root-check"
+        ok = command("vm-root", "b", "--", "python3", "-c", CHECK, a, b, data=json.dumps(payload)).stdout.strip()
+        if ok not in {"0", "1"}:
+            raise ValueError("bad-root-verdict")
+        record["status"] = ok
+        if which == "F1" and ok == "1":
+            old = command("vm-root", "b", "--", "git", "-c", "safe.directory=/home/owner/proj", "-C",
+                          "/home/owner/proj", "rev-parse", "HEAD").stdout.strip()
+            marker = "Cell check " + secrets.token_hex(6)
+            project = (ROOT / "src/tests/F1-project.py").read_text()
+            rc = command("incell", "b", n, "--", "python3", "-", marker, data=project).stdout
+            result = command("vm-root", "b", "--", "python3", "-c", PROJECT_CHECK, old, marker)
+            record["project"] = dict(json.loads(result.stdout), client=json.loads(rc))
+            if record["project"]["status"] != 1 or record["project"]["client"].get("rc") != 0:
+                record["status"] = "0"
+
+
+        record["step"] = "detach"
+        if which == "F2":
+            command("vm-root", "b", "--", "umount", "/mnt/agent-login/runtime")
+        command("vm-root", "b", "--", "umount", mountpoint)
+        record["step"] = "cell-stop"
+        stop = command("cell-stop", "b", n, check=False)
+        record["stop_rc"] = stop.returncode
+        state = command("vm-root", "b", "--", "cell", "list").stdout.splitlines()
+        if any(line.startswith(n + " ") and "state=running" in line for line in state):
+            raise ValueError("cell-still-running")
+
+        record["step"] = "verify"
+        record["verify"] = command("verify", "b").stdout.splitlines()
+        record["step"] = "done"
+    except (subprocess.SubprocessError, OSError, ValueError) as exc:
+        record["error_type"] = type(exc).__name__
+        record["status"] = "none"
+        if isinstance(exc, subprocess.CalledProcessError):
+            record["failure_rc"] = exc.returncode
+    finally:
+        if owned:
+            record["down_rc"] = command("vm-down", "b", check=False).returncode
+        after = host_input.stat()
+        record["host_stat_unchanged"] = ((before.st_ino, before.st_size, before.st_mtime_ns, before.st_mode)
+                                         == (after.st_ino, after.st_size, after.st_mtime_ns, after.st_mode))
+    with tempfile.NamedTemporaryFile(mode="w", dir=output, delete=False) as f:
+        json.dump(record, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(f.name, output / (which + ".json"))
+    print(f"TEST {which} A {record['status']} evidence/real/{which}.json")
+    return int(record["status"] != "1" or record.get("down_rc") != 0 or
+               record.get("stop_rc") != 0 or not record["host_stat_unchanged"])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] != "b" or sys.argv[2] not in KEYS:
+        sys.exit("usage: real-agents b F1|F2")
+    with open(ROOT / "inst/.functional.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        sys.exit(run(sys.argv[2]))

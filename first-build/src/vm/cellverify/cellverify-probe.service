@@ -1,0 +1,15 @@
+[Unit]
+Description=cellverify owner probe (root checking script of the agent cell)
+After=local-fs.target
+ConditionPathExists=/usr/local/lib/cellverify/cellverify.py
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/cellverify/cellverify.py probe-daemon
+Restart=always
+RestartSec=1
+Slice=system.slice
+OOMScoreAdjust=-1000
+
+[Install]
+WantedBy=multi-user.target

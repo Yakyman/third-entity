@@ -1,0 +1,12 @@
+[Unit]
+Description=Agent cells: mark cells of earlier boots as ended
+After=local-fs.target
+Before=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cell _boot
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target
