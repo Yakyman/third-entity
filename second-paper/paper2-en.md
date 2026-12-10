@@ -1,5 +1,7 @@
 # The Third Entity: The Cell Concept and a Plan for Testing It
 
+*Version 2, 9 December 2026. We removed the five-item list in § 5 and the references to it. We also gave § 5 a new title and removed the qualification in § 6 about how our work on declarative systems might affect our judgment. We made these changes because the list did not test the concept. The item about the empty description did not describe a property of the cell and did not match the result of the first build. The system’s standard tools can hide directories and enforce resource limits. The first version remains available: <https://yakyman.com/agentic-os-2-first-version>.*
+
 ## Abstract
 
 We put forward the hypothesis about an agentic operating system in our first paper and reproduce it verbatim in § 1. In this paper we set out one concept for implementing the hypothesis before construction begins. We have neither built nor tested it. A prototype will be built from the published text. Another party will derive test cases in advance from the same text and test the prototype on two foundations. One system is changed through commands, while in the other the description in force for the computer — a text the system itself executes — determines which programs are installed and what settings apply. \[[1](#ist-1), [25](#ist-25)\]
@@ -85,21 +87,13 @@ In Siri, an app can provide an action through an App Intents schema. The schema 
 
 In the documentation we examined on 4 December 2026, none of the 89 tools provides an example in which the OS itself distinguishes the agent, the human, and the program and executes a single cell description for any agent program. In that description, the owner specifies the cell’s contents and internal rules, the response to each request for something outside it, and what happens to the cell itself. For the cell itself, the owner can specify, for example, its lifetime and the amount of resources available to it. Where publications describe only individual features of a prototype, the question of its other properties remains open. \[[2](#ist-2), [3](#ist-3), [6](#ist-6), [11](#ist-11), [18](#ist-18), [19](#ist-19), [23](#ist-23), [24](#ist-24), [29](#ist-29), [32](#ist-32)\]
 
-## 5. What the prototype must show
-
-Before building the prototype, we set out five promises of the concept and the observations that would show that each promise has been broken.
-
-1. **With an empty description, the cell places no obstacle in the agent’s way.** The test will compare the outcomes of the same action on the chosen foundation, once without the prototype and once in an empty cell, with the same initial permissions. If the action succeeds without the cell and the empty cell itself stops it, the promise is broken.
-2. **The owner’s rule remains in force whichever program the agent uses to act.** The agent will have to perform the same action using different programs. Where permission is conditional, both outcomes will be tested. The promise is broken if even one program achieves a prohibited result or if changing the program causes a permitted action to be denied.
-3. **The same description applies to a different agent without edits.** A different agent program will be given the same task under the same description. If the rule ceases to apply after the change, or if the text has to be edited to keep the rule in force, the promise is broken.
-4. **What the owner has not given the agent does not exist for the agent.** If the description hides a directory, the test will check whether the agent can discover it among the available directories and whether it can access it using a path known in advance. The promise is broken if the agent gains access to the directory or even discovers its name.
-5. **The cell stays within its lifetime and resource limits.** The test will check whether the cell continues to run after the specified time and will independently measure actual consumption of the limited resource under load. Running beyond the specified time or exceeding the specified limit will break the promise.
+## 5. How the prototype will be tested
 
 We take the test method from our seventh paper, as described in § 8 of our first. The system is built from the published text. Another party, which did not build it, independently derives cases from the text, records them before testing, and runs them on clean installations. For each case, that party specifies the initial state and the required observation in advance. When an action is expected to be prohibited, the party first establishes that it is technically possible, then checks the actual result after the attempt independently of the program’s response. If the required observation cannot be obtained, the case remains without an observation. Passing a finite set of cases establishes a result only within the scope of the test. A failure of the concept would be a failure of one way of implementing the hypothesis and would not in itself refute it. \[[1](#ist-1), [25](#ist-25)\]
 
 ## 6. Two foundations
 
-In § 7 of our first paper, we conjectured that a declarative foundation is necessary to implement the hypothesis in full. This has not been tested. A difference may emerge when the agent changes the system itself. On an ordinary system, the owner can authorize a command with full administrator privileges. Permission to run an arbitrary program does not in itself specify what will change after it runs. On a declarative system, making a change by standard means requires editing the description. The owner can decide whether the change as written is permissible before the system applies it. We came to this question through our work on declarative systems and recognize that this may affect our judgment. We therefore include an ordinary system as a control. \[[1](#ist-1), [25](#ist-25)\]
+In § 7 of our first paper, we conjectured that a declarative foundation is necessary to implement the hypothesis in full. This has not been tested. A difference may emerge when the agent changes the system itself. On an ordinary system, the owner can authorize a command with full administrator privileges. Permission to run an arbitrary program does not in itself specify what will change after it runs. On a declarative system, making a change by standard means requires editing the description. The owner can decide whether the change as written is permissible before the system applies it. We include an ordinary system as a control. \[[1](#ist-1), [25](#ist-25)\]
 
 We use the term declarative system in the sense of §§ 2.1–2.3 of our seventh paper. The description of the computer has the force of law — “the declaration is the law of the computer”. What the description in force says about installed programs and settings is what is on the computer. By default, nothing can be “installed, configured or launched past the declaration”. The last successfully applied description is the one in force. In the same paper we examined systems commonly called declarative and showed by construction that a system meeting this definition is feasible. \[[25](#ist-25)\]
 
@@ -111,7 +105,7 @@ If the results on the two foundations do not differ, we will withdraw the conjec
 
 ## 7. What comes next
 
-We will build a prototype from this concept. In our next paper, we will report which of the promises recorded in advance it kept on each foundation. The results of building and testing it may lead us to rewrite the hypothesis.
+We will build a prototype from this concept. In future papers, we will report what we learn from building the prototype and comparing it on the two foundations. The results of building and testing it may lead us to rewrite the hypothesis.
 
 ## References
 

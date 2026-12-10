@@ -27,13 +27,15 @@ From the first paper, § 4, “Hypothesis”:
 [Page](https://yakyman.com/agentic-os) · [PDF](https://yakyman.com/agentic-operating-system-v1.pdf).
 In this repository: `first-paper/paper1-en.md` and `first-paper/agentic-operating-system-v1.pdf`.
 
-**The Third Entity: The Cell Concept and a Plan for Testing It** (4 December 2026).
+**The Third Entity: The Cell Concept and a Plan for Testing It** (4 December 2026) — version 2, 9 December 2026.
 [Page](https://yakyman.com/agentic-os-2) · [PDF](https://yakyman.com/agentic-operating-system-v2.pdf).
 In this repository: `second-paper/paper2-en.md` and `second-paper/agentic-operating-system-v2.pdf`.
+The first version is available in [first-version](second-paper/first-version/) and [on the website](https://yakyman.com/agentic-os-2-first-version).
 
-**The Third Entity: A First Build of the Cell and What It Showed** (8 December 2026).
+**The Third Entity: A First Build of the Cell and What It Showed** (8 December 2026) — version 2, 9 December 2026.
 [Page](https://yakyman.com/agentic-os-3) · [PDF](https://yakyman.com/agentic-operating-system-v3.pdf).
 In this repository: `third-paper/paper3-en.md` and `third-paper/agentic-operating-system-v3.pdf`.
+The first version is available in [first-version](third-paper/first-version/) and [on the website](https://yakyman.com/agentic-os-3-first-version).
 
 [All papers by Arthur Yakymenko](https://yakyman.com/papers)
 
@@ -48,8 +50,8 @@ the checks.
 In the next paper we will define what the owner can write in Starlark and how the system will apply those rules.
 We will write the rule evaluator and the cell in Rust.
 
-After that work, the independent test set out in §§ 5–7 of the second paper will compare the cell on ordinary and
-declarative foundations using the same cases recorded in advance.
+After our work on the rule set, the independent test set out in §§ 5–6 of the second paper will compare the
+cell on ordinary and declarative foundations using the same cases recorded in advance.
 
 ## License
 

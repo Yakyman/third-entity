@@ -1,8 +1,10 @@
 # The Third Entity: A First Build of the Cell and What It Showed
 
+*Version 2, 9 December 2026. We removed the references to the list in our second paper and the word “preliminary”. We did so because our second paper no longer includes the list and we have built a working cell. The measurements, the table and the conclusions about the three claims are unchanged. The first version remains available: <https://yakyman.com/agentic-os-3-first-version>.*
+
 ## Abstract
 
-In our first paper we put forward a hypothesis about an agentic operating system. It concerns how the system distinguishes the agent and what rules it lets a person specify. In the second paper we described the cell that the system creates for the agent for the duration of a task and set out a plan for testing it. Here we built the cell for the first time on an ordinary system, compared three variants of its design and brought the checks together in one measurement table. We built a working cell and now have stronger support for each of the three claims. We obtained measurements bearing on the two conditions of the hypothesis. We refined the argument for the separate conjecture about a declarative foundation, where the description in force for the computer determines which programs are installed and what settings apply. These are preliminary results. An independent test of the promises of the concept on two foundations still lies ahead. \[[1](#ist-1), [2](#ist-2)\]
+In our first paper we put forward a hypothesis about an agentic operating system. It concerns how the system distinguishes the agent and what rules it lets a person specify. In the second paper we described the cell that the system creates for the agent for the duration of a task and set out a plan for testing it. Here we built the cell for the first time on an ordinary system, compared three variants of its design and brought the checks together in one measurement table. We built a working cell and now have stronger support for each of the three claims. We obtained measurements bearing on the two conditions of the hypothesis. We refined the argument for the separate conjecture about a declarative foundation, where the description in force for the computer determines which programs are installed and what settings apply. Our work on the rule set and an independent comparison on ordinary and declarative foundations still lie ahead. \[[1](#ist-1), [2](#ist-2)\]
 
 ## 1. What we have said and what this paper reports
 
@@ -19,7 +21,7 @@ In § 7 of our first paper we put forward the separate conjecture that this is f
 
 In § 3 of our second paper we proposed placing the agent in a cell at launch, whichever agent program the owner chooses. The owner uses the cell description to specify the cell’s contents and internal rules, the decision for each request for something beyond the cell boundary, and the conditions for the cell itself, while the system executes the description. \[[2](#ist-2)\]
 
-We report on the first build on one ordinary system, where commands change which programs are installed and how the system is configured. We devised the test cases ourselves during the build. Sections 5–7 of our second paper set out a different experiment. Before testing, a party that took no part in the build will independently derive cases for the five promises from the published concept. That party will run them on two foundations. This experiment still lies ahead. \[[2](#ist-2)\]
+We report on the first build on one ordinary system, where commands change which programs are installed and how the system is configured. We devised the test cases ourselves during the build. The comparison on ordinary and declarative foundations, set out in §§ 5–6 of our second paper, still lies ahead. Before testing, a party that took no part in the build will independently derive its cases from the published concept. \[[2](#ist-2)\]
 
 ## 2. What we built
 
@@ -69,7 +71,7 @@ By open we mean that the specific operation we tested was accessible. For exampl
 
 **Defects in the build.** The service uses one cell counter for all three variants. In the experiment we set it to its last permitted value, 999,999. After the cell stopped normally, the next launch was refused even though no processes remained under the previous UID. The cell’s UID is 3,000,000 plus the cell number. These UIDs fall in the range from which systemd automatically assigns IDs to containers, which are isolated environments for programs. When the service waiting for the owner’s response terminated abnormally, the waiting process died in both variants with a separate file view. After 12 seconds the cgroup was gone, but the service record still showed the cell as running. \[[3](#ist-3)\]
 
-**Empty description.** When we supplied empty text in place of the usual description, the cell with its own UID received nothing from the owner’s home directory. This differs from the wording of the first promise in our second paper (§ 5), “With an empty description, the cell places no obstacle in the agent’s way.” The choice of default state remains open until the test on two foundations. \[[2](#ist-2)\]
+**Empty description.** When we supplied empty text in place of the usual description, the cell with its own UID received nothing from the owner’s home directory. What should count as the default state remains an open question. \[[2](#ist-2)\]
 
 **After the main checks.** On 8 December 2026 we examined how a cell process appeared to the system. Outside the cell its UID had no user name and no login session, that is, no user login registered by the system. To systemd the cell was a transient service. The cell service identified the process we checked as an agent in cell 1 acting for the owner with UID 1000 and did not classify an ordinary process of the same owner as an agent. With an empty description only communication within the cell was available, with no access to the external network.
 
@@ -114,7 +116,7 @@ This is a logical argument. We have not tested it experimentally. In § 6 of our
 
 Our next paper concerns the rule set. We will define what the owner can write for the cell and how the system will execute what the owner writes. We have chosen the Starlark language. Given the same inputs, the same code produces the same result. The language itself has no means of accessing files, the network or the system clock. We will write the rule evaluator, the program that computes the decision, in Rust. We will write the cell itself in the same language. In the first build its service is written in Python. \[[9](#ist-9)\]
 
-Three open questions remain before the independent test. What should the cell give the agent when the description is empty? How should we handle a file that has a name outside the granted directory? How should we limit the cell’s disk space so the owner can continue writing on a shared volume? After our work on the rule set comes the comparison on ordinary and declarative foundations set out in §§ 5–7 of our second paper, using the same cases recorded in advance. \[[2](#ist-2)\]
+Three open questions remain before the independent comparison on two foundations. What should the cell give the agent when the description is empty? How should we handle a file that has a name outside the granted directory? How should we limit the cell’s disk space so the owner can continue writing on a shared volume? After our work on the rule set comes the comparison on ordinary and declarative foundations set out in §§ 5–6 of our second paper, using the same cases recorded in advance. \[[2](#ist-2)\]
 
 ## 7. Where to find the data and how to repeat the checks
 
