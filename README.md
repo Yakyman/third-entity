@@ -37,6 +37,10 @@ The first version is available in [first-version](second-paper/first-version/) a
 In this repository: `third-paper/paper3-en.md` and `third-paper/agentic-operating-system-v3.pdf`.
 The first version is available in [first-version](third-paper/first-version/) and [on the website](https://yakyman.com/agentic-os-3-first-version).
 
+**The Third Entity: Why an Agentic Operating System Needs a Declarative Foundation** (12 December 2026).
+[Page](https://yakyman.com/agentic-os-4) · [PDF](https://yakyman.com/agentic-operating-system-v4.pdf).
+In this repository: `fourth-paper/paper4-en.md` and `fourth-paper/agentic-operating-system-v4.pdf`.
+
 [All papers by Arthur Yakymenko](https://yakyman.com/papers)
 
 ## First build
@@ -47,11 +51,13 @@ the checks.
 
 ## What comes next
 
-In the next paper we will define what the owner can write in Starlark and how the system will apply those rules.
-We will write the rule evaluator and the cell in Rust.
+We will test the hypothesis on Kibernesis, a declarative system we are building. Until it is ready, we defer
+the paper on the rule set.
 
-After our work on the rule set, the independent test set out in §§ 5–6 of the second paper will compare the
-cell on ordinary and declarative foundations using the same cases recorded in advance.
+We will publish test cases and criteria for failure before testing. A party that did not build the system will
+run the same cases on ordinary and declarative foundations. The result holds only for the cases tested. If the
+results on the two foundations do not differ, we will withdraw the conjecture about the declarative foundation.
+Both original conditions will stand.
 
 ## License
 
